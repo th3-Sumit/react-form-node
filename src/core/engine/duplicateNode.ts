@@ -1,0 +1,184 @@
+import type {
+  FormSchema,
+  AnyFormNode,
+  NodeId,
+  ConditionGroup,
+} from "../../types";
+
+import type {
+  NodeDestination,
+} from "./engine.types";
+
+import { NodeEngineError } from "./engine.types";
+
+import { generateId } from "../../generateId";
+
+import { findNodeLocation } from "./findNode";
+import { flattenNodes } from "./flattenNodes";
+import { addNode } from "./addNode";
+
+export interface DuplicateNodeResult {
+  schema: FormSchema;
+  node: AnyFormNode;
+}
+
+export const duplicateNode = (
+  schema: FormSchema,
+  nodeId: NodeId,
+  destination?: NodeDestination
+): DuplicateNodeResult => {
+  const location = findNodeLocation(
+    schema,
+    nodeId
+  );
+
+  if (!location) {
+    throw new NodeEngineError(
+      "NODE_NOT_FOUND",
+      `Node "${nodeId}" was not found`
+    );
+  }
+
+  const existingFieldNames = new Set<string>();
+
+  flattenNodes(schema).forEach(({ node }) => {
+    if (node.category === "field") {
+      existingFieldNames.add(node.fieldName);
+    }
+  });
+
+  const fieldNameMap = new Map<string, string>();
+
+  const generateFieldName = (
+    originalName: string
+  ): string => {
+    let name = `${originalName}_copy`;
+
+    let count = 2;
+
+    while (existingFieldNames.has(name)) {
+      name = `${originalName}_copy_${count}`;
+      count++;
+    }
+
+    existingFieldNames.add(name);
+
+    return name;
+  };
+
+  // First pass: collect field names.
+  const collectFields = (
+    node: AnyFormNode
+  ) => {
+    if (node.category === "field") {
+      fieldNameMap.set(
+        node.fieldName,
+        generateFieldName(node.fieldName)
+      );
+    }
+
+    node.children?.forEach(collectFields);
+  };
+
+  collectFields(location.node);
+
+  // Remap conditions that reference copied fields.
+  const remapConditionGroup = (
+    group: ConditionGroup
+  ): ConditionGroup => ({
+    ...group,
+
+    conditions: group.conditions.map(
+      (condition) => {
+        if ("conditions" in condition) {
+          return remapConditionGroup(condition);
+        }
+
+        return {
+          ...condition,
+
+          field:
+            fieldNameMap.get(condition.field) ??
+            condition.field,
+        };
+      }
+    ),
+  });
+
+  // Clone the complete subtree.
+  const clonedNode = structuredClone(
+    location.node
+  );
+
+  const regenerate = (
+    node: AnyFormNode
+  ): AnyFormNode => {
+    node.id = generateId("node");
+
+    if (node.category === "field") {
+      node.fieldName =
+        fieldNameMap.get(node.fieldName) ??
+        node.fieldName;
+
+      if (node.validation) {
+        node.validation = node.validation.map(
+          (rule) => ({
+            ...rule,
+            id: generateId("rule"),
+          })
+        );
+      }
+    }
+
+    if (node.conditions) {
+      node.conditions = node.conditions.map(
+        (rule) => ({
+          ...rule,
+
+          id: generateId("condition"),
+
+          when: remapConditionGroup(rule.when),
+        })
+      );
+    }
+
+    if (node.events) {
+      for (const actions of Object.values(
+        node.events
+      )) {
+        actions?.forEach((action) => {
+          action.id = generateId("action");
+        });
+      }
+    }
+
+    if (node.children) {
+      node.children =
+        node.children.map(regenerate);
+    }
+
+    return node;
+  };
+
+  const duplicatedNode = regenerate(clonedNode);
+
+  if (duplicatedNode.name) {
+    duplicatedNode.name += " (Copy)";
+  }
+
+  const target = destination ?? {
+    parentId: location.parentId,
+    index: location.index + 1,
+  };
+
+  const updatedSchema = addNode(
+    schema,
+    duplicatedNode,
+    target
+  );
+
+  return {
+    schema: updatedSchema,
+    node: duplicatedNode,
+  };
+};

@@ -1,26 +1,45 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { fileURLToPath, URL } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
+import { resolve } from "node:path";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    tailwindcss(),
+  ],
+
   resolve: {
     alias: {
-      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "@": resolve(__dirname, "src"),
     },
   },
+
   build: {
     lib: {
-      entry: fileURLToPath(new URL("./src/index.ts", import.meta.url)),
+      entry: resolve(__dirname, "src/index.ts"),
+
       name: "ReactFormNode",
+
       formats: ["es", "cjs"],
-      fileName: (format) => (format === "es" ? "index.js" : "index.cjs"),
+
+      fileName: (format) =>
+        format === "es"
+          ? "index.js"
+          : "index.cjs",
+
       cssFileName: "styles",
     },
+
     rolldownOptions: {
-      external: [/^react($|\/)/, /^react-dom($|\/)/],
+      external: [
+        /^react($|\/)/,
+        /^react-dom($|\/)/,
+      ],
     },
+
     sourcemap: true,
+
     emptyOutDir: true,
   },
 });

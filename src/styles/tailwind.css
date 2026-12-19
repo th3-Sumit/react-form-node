@@ -1,0 +1,60 @@
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme) prefix(rfn);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(rfn) source(none);
+
+@source "../builder";
+
+@theme inline {
+  --color-editor-primary: var(--rfn-editor-primary);
+
+  --color-editor-primary-foreground: var(--rfn-editor-primary-foreground);
+
+  --color-editor-background: var(--rfn-editor-background);
+
+  --color-editor-surface: var(--rfn-editor-surface);
+
+  --color-editor-text: var(--rfn-editor-text);
+
+  --color-editor-muted: var(--rfn-editor-muted);
+
+  --color-editor-border: var(--rfn-editor-border);
+
+  --color-editor-hover: var(--rfn-editor-hover);
+
+  --color-editor-selection: var(--rfn-editor-selection);
+
+  --color-editor-danger: var(--rfn-editor-danger);
+
+  --radius-editor: var(--rfn-editor-radius);
+}
+
+.rfn-root {
+  box-sizing: border-box;
+
+  font-family: var(--rfn-editor-font-family);
+
+  font-size: var(--rfn-editor-font-size);
+
+  color: var(--rfn-editor-text);
+
+  line-height: 1.5;
+}
+
+.rfn-root *,
+.rfn-root *::before,
+.rfn-root *::after {
+  box-sizing: border-box;
+}
+
+.rfn-root :where(button, input, textarea, select) {
+  font: inherit;
+}
+
+.rfn-root[data-rfn-theme="light"] {
+  color-scheme: light;
+}
+
+.rfn-root[data-rfn-theme="dark"] {
+  color-scheme: dark;
+}
