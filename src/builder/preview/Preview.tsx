@@ -11,9 +11,11 @@ import { FormRenderer } from "../../renderer";
 import { useBuilder } from "../hooks/useBuilder";
 
 import { getDeviceWidth } from "../utils/getDeviceWidth";
+import { FittedDeviceFrame } from "../ui/FittedDeviceFrame";
 
 export const Preview = () => {
-  const { state, registry } = useBuilder();
+  const { state, registry, validators, actionRegistry, previewActions } = useBuilder();
+  const [actionLog, setActionLog] = useState<string[]>([]);
 
   const [submittedValues, setSubmittedValues] = useState<FormValues | null>(
     null,
@@ -24,7 +26,7 @@ export const Preview = () => {
       className="
         rfn:flex
         rfn:flex-col
-        rfn:items-center
+        rfn:items-stretch
         rfn:flex-1
         rfn:min-h-0
         rfn:overflow-auto
@@ -36,6 +38,7 @@ export const Preview = () => {
         className="
           rfn:flex
           rfn:items-center
+          rfn:self-center
           rfn:gap-2
           rfn:mb-4
           rfn:text-editor-muted
@@ -46,25 +49,19 @@ export const Preview = () => {
         Preview mode · {state.device}
       </div>
 
-      <div
-        className="
-          rfn:p-6
-          rfn:rounded-editor
-          rfn:shadow-sm
-        "
-        style={{
-          width: getDeviceWidth(state.device),
-          maxWidth: "100%",
-          backgroundColor: "#ffffff",
-          color: "#111827",
-          colorScheme: "light",
-          fontFamily: "Arial, sans-serif",
-          fontSize: 14,
-        }}
+      <FittedDeviceFrame
+        deviceWidth={getDeviceWidth(state.device, state.schema.settings.breakpoints)}
+        className="rfn:shadow-sm"
+        style={{ colorScheme: "light" }}
       >
         <FormRenderer
           schema={state.schema}
+          device={state.device}
           registry={registry}
+          validators={validators}
+          actionRegistry={actionRegistry}
+          actions={previewActions}
+          onActionComplete={(result) => setActionLog((current) => [`${result.event}: ${result.status}${result.failedActionId ? ` (${result.failedActionId})` : ""}`, ...current].slice(0, 10))}
           onSubmit={(values) => {
             setSubmittedValues(values);
           }}
@@ -72,6 +69,10 @@ export const Preview = () => {
             setSubmittedValues(null);
           }}
         />
+      </FittedDeviceFrame>
+      <div className="rfn:w-full rfn:max-w-3xl rfn:mt-4 rfn:text-xs" aria-live="polite">
+        <strong>Action log</strong>
+        {actionLog.length === 0 ? <p>No actions run yet.</p> : <ol>{actionLog.map((item, index) => <li key={`${index}:${item}`}>{item}</li>)}</ol>}
       </div>
 
       {submittedValues && (

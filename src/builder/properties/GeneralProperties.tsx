@@ -16,6 +16,8 @@ import {
 } from "../ui";
 
 import { PropertyControl } from "./PropertyControl";
+import { DefaultValueEditor } from "./controls/DefaultValueEditor";
+import { readFieldOptions, optionKey } from "../../components/shared/fieldOptions";
 
 interface GeneralPropertiesProps {
   node: AnyFormNode;
@@ -98,6 +100,9 @@ export const GeneralProperties = ({
           </label>
         )}
 
+        {node.category === "field" && definition && <DefaultValueEditor node={node} definition={definition}
+          disabled={isLocked} onChange={(defaultValue) => updateComponent(node.id, { defaultValue })} />}
+
         <Checkbox
           label="Hidden"
           checked={Boolean(node.hidden)}
@@ -136,10 +141,8 @@ export const GeneralProperties = ({
               rfn:flex-col
               rfn:gap-3
               rfn:pt-4
-              rfn:border-t
-              rfn:border-solid
-              rfn:border-editor-border
             "
+            style={{ borderTop: "1px solid var(--rfn-editor-border)" }}
           >
             <h4 className="rfn:m-0 rfn:text-xs rfn:font-semibold">
               {group}
@@ -154,13 +157,20 @@ export const GeneralProperties = ({
                   node.props[property.key] ??
                   definition?.defaultProps[property.key]
                 }
-                onChange={(value) =>
-                  updateComponent(node.id, {
-                    props: {
-                      [property.key]: value,
-                    },
-                  })
-                }
+                onChange={(value) => {
+                  const updates = { props: { [property.key]: value } };
+                  if (property.key !== "options" || node.category !== "field") {
+                    updateComponent(node.id, updates);
+                    return;
+                  }
+                  const valid = new Set(readFieldOptions(value).map((option) => optionKey(option.value)));
+                  const current = node.defaultValue;
+                  const reconciled = Array.isArray(current)
+                    ? current.filter((item) => item !== null && (typeof item === "string" || typeof item === "number" || typeof item === "boolean") && valid.has(optionKey(item)))
+                    : current !== null && current !== undefined && (typeof current === "string" || typeof current === "number" || typeof current === "boolean") && valid.has(optionKey(current))
+                      ? current : null;
+                  updateComponent(node.id, { ...updates, defaultValue: reconciled });
+                }}
               />
             ))}
           </section>

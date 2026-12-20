@@ -38,6 +38,7 @@ export const emailFieldDefinition: ComponentDefinition = {
     "email",
     "minLength",
     "maxLength",
+    "matchesField",
     "pattern",
     "custom",
   ],

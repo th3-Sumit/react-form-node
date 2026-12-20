@@ -42,7 +42,16 @@ describe("Component Registry", () => {
 
     expect(registry.has("grid")).toBe(true);
 
-    expect(registry.getAll()).toHaveLength(6);
+    expect(registry.has("paragraph")).toBe(true);
+
+    expect(registry.getAll()).toHaveLength(41);
+    expect(new Set(registry.getAll().map((definition) => definition.type)).size).toBe(41);
+    for (const definition of registry.getAll()) {
+      expect(typeof definition.component).toBe("function");
+      const node = createNodeFromRegistry(registry, definition.type);
+      expect(node.type).toBe(definition.type);
+      expect(node.category).toBe(definition.category);
+    }
   });
 
   it("resolves components by type", () => {
@@ -58,9 +67,9 @@ describe("Component Registry", () => {
   it("filters components by category", () => {
     const registry = createDefaultRegistry();
 
-    expect(registry.getByCategory("field")).toHaveLength(2);
+    expect(registry.getByCategory("field")).toHaveLength(26);
 
-    expect(registry.getByCategory("layout")).toHaveLength(2);
+    expect(registry.getByCategory("layout")).toHaveLength(5);
   });
 
   it("registers custom components", () => {

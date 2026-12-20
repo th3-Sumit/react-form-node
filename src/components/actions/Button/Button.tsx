@@ -5,18 +5,23 @@ import type { CSSProperties } from "react";
 import type {
   NodeComponentProps,
 } from "../../../core/registry/registry.types";
+import { curatedIcons } from "../../shared/contentUtils";
 
 export const Button = ({
   node,
   mode,
   styles,
   disabled,
+  actionPending,
   onEvent,
 }: NodeComponentProps) => {
+  const Icon = curatedIcons[String(node.props.icon ?? "star")];
+  const showIcon = node.props.showIcon === true && Icon;
   return (
     <button
       type="button"
-      disabled={disabled}
+      disabled={disabled || actionPending}
+      aria-busy={actionPending || undefined}
       onClick={() => {
         if (mode === "renderer") {
           onEvent?.("click");
@@ -26,6 +31,7 @@ export const Button = ({
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
+        gap: 8,
         padding: "10px 20px",
         border: "none",
         borderRadius: 6,
@@ -40,9 +46,9 @@ export const Button = ({
         ...styles.root,
       } as CSSProperties}
     >
-      {String(
-        node.props.label ?? "Button"
-      )}
+      {showIcon && node.props.iconPosition !== "right" && <Icon size={16} style={styles.slots?.icon as CSSProperties} />}
+      <span style={styles.slots?.label as CSSProperties}>{actionPending ? String(node.props.loadingLabel ?? "Working…") : String(node.props.label ?? "Button")}</span>
+      {showIcon && node.props.iconPosition === "right" && <Icon size={16} style={styles.slots?.icon as CSSProperties} />}
     </button>
   );
 };

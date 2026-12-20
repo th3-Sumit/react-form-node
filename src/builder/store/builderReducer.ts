@@ -12,7 +12,12 @@ import {
 
 import {
   findNode,
+  updateNode,
 } from "../../core/engine";
+import {
+  updateResponsiveOverride, removeResponsiveOverride,
+  updateResponsiveFormOverride, removeResponsiveFormOverride, updateBreakpoints,
+} from "../../core/responsive";
 
 import type {
   FormSchema,
@@ -37,6 +42,43 @@ export const builderReducer = (
   action: BuilderAction
 ): BuilderState => {
   switch (action.type) {
+    case "SET_RESPONSIVE_SCOPE":
+      return { ...state, responsiveScope: action.payload };
+
+    case "UPDATE_RESPONSIVE_NODE": {
+      const { nodeId, device, patch, historyLimit } = action.payload;
+      const node = findNode(state.schema, nodeId);
+      if (!node) return state;
+      const next = updateResponsiveOverride(node, device, patch);
+      if (next === node) return state;
+      const schema = updateNode(state.schema, nodeId, { responsive: next.responsive });
+      return builderReducer(state, { type: "SET_SCHEMA", payload: { schema, historyLimit } });
+    }
+    case "REMOVE_RESPONSIVE_NODE": {
+      const { nodeId, device, target, historyLimit } = action.payload;
+      const node = findNode(state.schema, nodeId);
+      if (!node) return state;
+      const next = removeResponsiveOverride(node, device, target);
+      if (next === node) return state;
+      const schema = updateNode(state.schema, nodeId, { responsive: next.responsive });
+      return builderReducer(state, { type: "SET_SCHEMA", payload: { schema, historyLimit } });
+    }
+    case "UPDATE_RESPONSIVE_FORM": {
+      const { device, patch, historyLimit } = action.payload;
+      const schema = updateResponsiveFormOverride(state.schema, device, patch);
+      return builderReducer(state, { type: "SET_SCHEMA", payload: { schema, historyLimit } });
+    }
+    case "REMOVE_RESPONSIVE_FORM": {
+      const { device, target, historyLimit } = action.payload;
+      const schema = removeResponsiveFormOverride(state.schema, device, target);
+      if (schema === state.schema) return state;
+      return builderReducer(state, { type: "SET_SCHEMA", payload: { schema, historyLimit } });
+    }
+    case "UPDATE_BREAKPOINTS": {
+      const { breakpoints, historyLimit } = action.payload;
+      const schema = updateBreakpoints(state.schema, breakpoints);
+      return builderReducer(state, { type: "SET_SCHEMA", payload: { schema, historyLimit } });
+    }
     case "SET_SCHEMA": {
       const {
         schema,
@@ -92,7 +134,13 @@ export const builderReducer = (
         ...state,
 
         device: action.payload,
+        deviceSelection: "manual",
       };
+    }
+
+    case "SET_DEVICE_AUTOMATIC": {
+      if (state.deviceSelection === "manual" || state.device === action.payload) return state;
+      return { ...state, device: action.payload };
     }
 
     case "SET_MODE": {

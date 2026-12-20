@@ -12,6 +12,7 @@ import {
 
 import { useBuilder } from "../hooks/useBuilder";
 import { Button } from "../ui";
+import { ImportFormButton } from "../ui/ImportFormButton";
 import { DeviceSwitcher } from "./DeviceSwitcher";
 
 export const BuilderToolbar = () => {
@@ -42,10 +43,11 @@ export const BuilderToolbar = () => {
         rfn:border-solid
         rfn:border-editor-border
         rfn:bg-editor-surface
+        rfn-builder-toolbar
       "
     >
       {/* Brand and form name */}
-      <div className="rfn:flex rfn:items-center rfn:gap-3">
+      <div className="rfn:flex rfn:items-center rfn:gap-3 rfn-builder-brand">
         <div
           className="
             rfn:flex
@@ -100,7 +102,8 @@ export const BuilderToolbar = () => {
       <DeviceSwitcher />
 
       {/* Preview and save controls */}
-      <div className="rfn:flex rfn:items-center rfn:gap-2">
+      <div className="rfn:flex rfn:items-center rfn:gap-2 rfn-builder-actions">
+        <ImportFormButton />
         <Button
           variant="outline"
           onClick={() =>

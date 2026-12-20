@@ -50,9 +50,11 @@ export const createNodeFromRegistry = (
       ),
     },
 
-    styles: structuredClone(
-      definition.defaultStyles ?? {}
-    ),
+    // styles: structuredClone(
+    //   definition.defaultStyles ?? {}
+    // ),
+
+    styles: {},
 
     events: Object.fromEntries(
       Object.entries(

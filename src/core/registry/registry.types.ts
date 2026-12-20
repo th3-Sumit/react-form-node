@@ -13,6 +13,7 @@ import type {
   NodeEvent,
   ValidationRule,
 } from "../../types";
+import type { FileUploadHandler } from "../../adapters/upload";
 
 export type PropertyControlType =
   | "text"
@@ -23,7 +24,20 @@ export type PropertyControlType =
   | "color"
   | "slider"
   | "image"
-  | "json";
+  | "json"
+  | "options"
+  | "array"
+  | "icon"
+  | "fileTypes";
+
+export type ComponentGroup =
+  | "basic-fields"
+  | "selection-fields"
+  | "date-time"
+  | "advanced-fields"
+  | "layouts"
+  | "content"
+  | "actions";
 
 export interface PropertyOption {
   label: string;
@@ -48,6 +62,7 @@ export interface PropertyDefinition {
 
   group?: string;
   required?: boolean;
+  responsive?: boolean;
 }
 
 export interface StyleSlotDefinition {
@@ -77,14 +92,24 @@ export interface NodeComponentProps {
 
   required?: boolean;
   disabled?: boolean;
+  actionPending?: boolean;
 
   onChange?: (value: JsonValue) => void;
 
   onEvent?: (event: NodeEvent) => void;
+
+  onUpload?: FileUploadHandler;
+  onUploadStatus?: (nodeId: string, status: "idle" | "pending" | "error") => void;
 }
 
 export interface ComponentDefinition {
   type: string;
+
+  group?: ComponentGroup;
+
+  order?: number;
+
+  keywords?: string[];
 
   category: NodeCategory;
 

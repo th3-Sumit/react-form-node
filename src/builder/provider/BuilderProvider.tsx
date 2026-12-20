@@ -1,14 +1,41 @@
 "use client";
 
-import { useReducer, useState, useMemo, useEffect, useRef } from "react";
+import {
+  useReducer,
+  useState,
+  useMemo,
+  useEffect,
+  useRef,
+  useCallback,
+} from "react";
 
 import type { ReactNode } from "react";
 
-import type { FormBuilderProps, BuilderMode } from "../builder.types";
+import type {
+  FormBuilderProps,
+  BuilderMode,
+} from "../builder.types";
 
-import type { FormSchema, NodeId, DeviceType } from "../../types";
+import type {
+  FormSchema,
+  NodeId,
+  DeviceType,
+  ResponsiveOverride,
+  ResponsiveFormOverride,
+} from "../../types";
+import type { ResponsiveNodeTarget, ResponsiveFormTarget } from "../../core/responsive";
+import type { ResponsiveEditScope } from "../builder.types";
 
-import type { NodeDestination, NodeUpdate } from "../../core/engine";
+import type {
+  NodeDestination,
+  NodeUpdate,
+} from "../../core/engine";
+
+import {
+  updateFormSchema,
+  parseFormSchemaJson,
+  type FormSchemaUpdate,
+} from "../../core/schema";
 
 import {
   addNode,
@@ -17,7 +44,9 @@ import {
   moveNode,
   duplicateNode,
   findNode,
+  findNodeLocation,
 } from "../../core/engine";
+import { validateDrop } from "../drag-drop/validateDrop";
 
 import {
   createDefaultRegistry,
@@ -28,7 +57,9 @@ import { BuilderContext } from "./BuilderContext";
 
 import { builderReducer } from "../store/builderReducer";
 
-import { createInitialBuilderState } from "../store/initialState";
+import {
+  createInitialBuilderState,
+} from "../store/initialState";
 
 interface BuilderProviderProps extends FormBuilderProps {
   children: ReactNode;
@@ -37,36 +68,52 @@ interface BuilderProviderProps extends FormBuilderProps {
 export const BuilderProvider = ({
   initialSchema,
   registry: customRegistry,
+  customValidators = [],
+  validators,
+  actionRegistry,
+  actionCatalog = [],
+  previewActions,
   historyLimit = 50,
   onChange,
   onSave,
   onError,
   children,
 }: BuilderProviderProps) => {
+  // Builder state
   const [state, dispatch] = useReducer(
     builderReducer,
     initialSchema,
     createInitialBuilderState,
   );
 
-  const [defaultRegistry] = useState(createDefaultRegistry);
+  // Component registry
+  const [defaultRegistry] = useState(
+    createDefaultRegistry,
+  );
 
   const registry = customRegistry ?? defaultRegistry;
 
+  // Saving state
   const [isSaving, setIsSaving] = useState(false);
+  const [lastError, setLastError] = useState<string | null>(null);
 
   const savingRef = useRef(false);
 
   const previousSchemaRef = useRef(state.schema);
 
+  // Selected component
   const selectedNode = useMemo(() => {
     if (!state.selectedNodeId) {
       return null;
     }
 
-    return findNode(state.schema, state.selectedNodeId);
+    return findNode(
+      state.schema,
+      state.selectedNodeId,
+    );
   }, [state.schema, state.selectedNodeId]);
 
+  // Notify consumer when schema changes
   useEffect(() => {
     if (previousSchemaRef.current === state.schema) {
       return;
@@ -77,30 +124,74 @@ export const BuilderProvider = ({
     onChange?.(state.schema);
   }, [state.schema, onChange]);
 
-  const reportError = (error: unknown) => {
-    if (onError) {
-      onError(error);
-    } else {
-      console.error("[react-form-node]", error);
-    }
-  };
+  // Error handling
+  const reportError = useCallback(
+    (error: unknown) => {
+      setLastError(error instanceof Error ? error.message : String(error));
+      if (onError) {
+        onError(error);
+      } else {
+        console.error("[react-form-node]", error);
+      }
+    },
+    [onError],
+  );
 
-  const commitSchema = (schema: FormSchema) => {
-    dispatch({
-      type: "SET_SCHEMA",
+  // Commit schema changes to history
+  const commitSchema = useCallback(
+    (schema: FormSchema) => {
+      setLastError(null);
+      dispatch({
+        type: "SET_SCHEMA",
+        payload: {
+          schema,
+          historyLimit,
+        },
+      });
+    },
+    [historyLimit],
+  );
 
-      payload: {
-        schema,
-        historyLimit,
-      },
-    });
-  };
+  // Update global form settings
+  const updateForm = useCallback(
+    (updates: FormSchemaUpdate) => {
+      try {
+        const nextSchema = updateFormSchema(
+          state.schema,
+          updates,
+        );
 
-  const addComponent = (type: string, destination: NodeDestination = {}) => {
+        commitSchema(nextSchema);
+      } catch (error) {
+        reportError(error);
+      }
+    },
+    [state.schema, commitSchema, reportError],
+  );
+
+  // Add component
+  const addComponent = (
+    type: string,
+    destination: NodeDestination = {},
+  ) => {
     try {
-      const node = createNodeFromRegistry(registry, type);
+      const parentId = destination.parentId ?? null;
+      const parent = parentId ? findNode(state.schema, parentId) : null;
+      const index = destination.index ?? (parent?.children?.length ?? state.schema.nodes.length);
+      const validation = validateDrop(state.schema, registry,
+        { kind: "palette", componentType: type }, { kind: "insertion", parentId, index });
+      if (!validation.allowed) throw new Error(validation.reason ?? "Cannot add component.");
+      const node = createNodeFromRegistry(
+        registry,
+        type,
+      );
 
-      const schema = addNode(state.schema, node, destination);
+      const schema = addNode(
+        state.schema,
+        node,
+        destination,
+        registry,
+      );
 
       commitSchema(schema);
 
@@ -113,9 +204,21 @@ export const BuilderProvider = ({
     }
   };
 
-  const updateComponent = (nodeId: NodeId, updates: NodeUpdate) => {
+  // Update component
+  const updateComponent = (
+    nodeId: NodeId,
+    updates: NodeUpdate,
+  ) => {
     try {
-      const schema = updateNode(state.schema, nodeId, updates);
+      const location = findNodeLocation(state.schema, nodeId);
+      if (location?.path.slice(0, -1).some((id) => findNode(state.schema, id)?.locked) ||
+        location?.node.locked && !(Object.keys(updates).length === 1 && updates.locked === false))
+        throw new Error("Component is locked.");
+      const schema = updateNode(
+        state.schema,
+        nodeId,
+        updates,
+      );
 
       commitSchema(schema);
     } catch (error) {
@@ -123,9 +226,13 @@ export const BuilderProvider = ({
     }
   };
 
+  // Remove component
   const removeComponent = (nodeId: NodeId) => {
     try {
-      const schema = removeNode(state.schema, nodeId);
+      const schema = removeNode(
+        state.schema,
+        nodeId,
+      );
 
       commitSchema(schema);
     } catch (error) {
@@ -133,9 +240,24 @@ export const BuilderProvider = ({
     }
   };
 
-  const moveComponent = (nodeId: NodeId, destination: NodeDestination) => {
+  // Move component
+  const moveComponent = (
+    nodeId: NodeId,
+    destination: NodeDestination,
+  ) => {
     try {
-      const schema = moveNode(state.schema, nodeId, destination);
+      const parentId = destination.parentId ?? null;
+      const parent = parentId ? findNode(state.schema, parentId) : null;
+      const index = destination.index ?? (parent?.children?.length ?? state.schema.nodes.length);
+      const validation = validateDrop(state.schema, registry,
+        { kind: "node", nodeId }, { kind: "insertion", parentId, index });
+      if (!validation.allowed) throw new Error(validation.reason ?? "Cannot move component.");
+      const schema = moveNode(
+        state.schema,
+        nodeId,
+        destination,
+        registry,
+      );
 
       commitSchema(schema);
     } catch (error) {
@@ -143,9 +265,21 @@ export const BuilderProvider = ({
     }
   };
 
+  // Duplicate component
   const duplicateComponent = (nodeId: NodeId) => {
     try {
-      const result = duplicateNode(state.schema, nodeId);
+      const location = findNodeLocation(state.schema, nodeId);
+      if (!location || location.path.some((id) => findNode(state.schema, id)?.locked)) throw new Error("Component is locked or missing.");
+      const parent = location.parentId ? findNode(state.schema, location.parentId) : null;
+      const maxChildren = parent ? registry.get(parent.type)?.nesting?.maxChildren : undefined;
+      if (maxChildren !== undefined && (parent?.children?.length ?? 0) >= maxChildren)
+        throw new Error("Maximum number of children reached.");
+      const result = duplicateNode(
+        state.schema,
+        nodeId,
+        undefined,
+        registry,
+      );
 
       commitSchema(result.schema);
 
@@ -158,6 +292,7 @@ export const BuilderProvider = ({
     }
   };
 
+  // Select component
   const selectNode = (nodeId: NodeId | null) => {
     dispatch({
       type: "SELECT_NODE",
@@ -165,6 +300,7 @@ export const BuilderProvider = ({
     });
   };
 
+  // Change preview device
   const setDevice = (device: DeviceType) => {
     dispatch({
       type: "SET_DEVICE",
@@ -172,6 +308,28 @@ export const BuilderProvider = ({
     });
   };
 
+  const setAutomaticDevice = useCallback((device: DeviceType) => {
+    dispatch({ type: "SET_DEVICE_AUTOMATIC", payload: device });
+  }, []);
+
+  const setResponsiveScope = (scope: ResponsiveEditScope) =>
+    dispatch({ type: "SET_RESPONSIVE_SCOPE", payload: scope });
+  const updateResponsiveNode = (nodeId: NodeId, device: DeviceType, patch: ResponsiveOverride) => {
+    try { dispatch({ type: "UPDATE_RESPONSIVE_NODE", payload: { nodeId, device, patch, historyLimit } }); }
+    catch (error) { reportError(error); }
+  };
+  const removeResponsiveNode = (nodeId: NodeId, device: DeviceType, target: ResponsiveNodeTarget) =>
+    dispatch({ type: "REMOVE_RESPONSIVE_NODE", payload: { nodeId, device, target, historyLimit } });
+  const updateResponsiveForm = (device: DeviceType, patch: ResponsiveFormOverride) =>
+    dispatch({ type: "UPDATE_RESPONSIVE_FORM", payload: { device, patch, historyLimit } });
+  const removeResponsiveForm = (device: DeviceType, target: ResponsiveFormTarget) =>
+    dispatch({ type: "REMOVE_RESPONSIVE_FORM", payload: { device, target, historyLimit } });
+  const updateBreakpoints = (breakpoints: Partial<{ tablet: number; desktop: number }>) => {
+    try { dispatch({ type: "UPDATE_BREAKPOINTS", payload: { breakpoints, historyLimit } }); }
+    catch (error) { reportError(error); }
+  };
+
+  // Change builder mode
   const setMode = (mode: BuilderMode) => {
     dispatch({
       type: "SET_MODE",
@@ -179,18 +337,21 @@ export const BuilderProvider = ({
     });
   };
 
+  // Undo
   const undo = () => {
     dispatch({
       type: "UNDO",
     });
   };
 
+  // Redo
   const redo = () => {
     dispatch({
       type: "REDO",
     });
   };
 
+  // Reset builder
   const reset = (schema?: FormSchema) => {
     dispatch({
       type: "RESET",
@@ -198,6 +359,7 @@ export const BuilderProvider = ({
     });
   };
 
+  // Save form
   const save = async () => {
     if (savingRef.current || !onSave) {
       return;
@@ -208,7 +370,9 @@ export const BuilderProvider = ({
     setIsSaving(true);
 
     try {
-      await onSave(structuredClone(state.schema));
+      await onSave(
+        structuredClone(state.schema),
+      );
     } catch (error) {
       reportError(error);
     } finally {
@@ -218,33 +382,66 @@ export const BuilderProvider = ({
     }
   };
 
+  const importSchema = (json: string): string | null => {
+    try {
+      const schema = parseFormSchemaJson(json);
+      commitSchema(schema);
+      dispatch({ type: "SELECT_NODE", payload: null });
+      dispatch({ type: "SET_MODE", payload: "design" });
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : "Unable to import form.";
+    }
+  };
+
   return (
     <BuilderContext.Provider
       value={{
         state,
         registry,
+        customValidators,
+        validators,
+        actionRegistry,
+        actionCatalog,
+        previewActions,
         selectedNode,
 
         canUndo: state.history.past.length > 0,
-
         canRedo: state.history.future.length > 0,
 
         isSaving,
+        lastError,
 
+        // Form operations
+        updateForm,
+        setResponsiveScope,
+        updateResponsiveNode,
+        removeResponsiveNode,
+        updateResponsiveForm,
+        removeResponsiveForm,
+        updateBreakpoints,
+
+        // Component operations
         addComponent,
         updateComponent,
         removeComponent,
         moveComponent,
         duplicateComponent,
 
+        // Builder operations
         selectNode,
         setDevice,
+        setAutomaticDevice,
         setMode,
 
+        // History operations
         undo,
         redo,
         reset,
+
+        // Save operation
         save,
+        importSchema,
       }}
     >
       {children}

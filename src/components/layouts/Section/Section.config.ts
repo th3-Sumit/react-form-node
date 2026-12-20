@@ -7,6 +7,8 @@ import { Section } from "./Section";
 export const sectionDefinition: ComponentDefinition = {
   type: "section",
 
+  group: "layouts",
+
   category: "layout",
 
   label: "Section",

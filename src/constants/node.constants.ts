@@ -4,6 +4,7 @@ export const NODE_TYPES = {
   CONTAINER: "container",
   GRID: "grid",
   FLEX: "flex",
+  BUTTON_GROUP: "buttonGroup",
   STEP: "step",
 
   // Input components
@@ -19,6 +20,20 @@ export const NODE_TYPES = {
   TIME: "time",
   FILE: "file",
   SWITCH: "switch",
+  PHONE: "phone",
+  URL: "url",
+  SEARCH: "search",
+  MULTI_SELECT: "multiSelect",
+  CHECKBOX_GROUP: "checkboxGroup",
+  DATETIME: "datetime",
+  DATE_RANGE: "dateRange",
+  IMAGE_UPLOAD: "imageUpload",
+  RATING: "rating",
+  RANGE: "range",
+  COLOR: "color",
+  SIGNATURE: "signature",
+  HIDDEN: "hidden",
+  OTP: "otp",
 
   // Content components
   HEADING: "heading",
@@ -27,6 +42,9 @@ export const NODE_TYPES = {
   ICON: "icon",
   DIVIDER: "divider",
   SPACER: "spacer",
+  LINK: "link",
+  ALERT: "alert",
+  LIST: "list",
 
   // Action components
   BUTTON: "button",

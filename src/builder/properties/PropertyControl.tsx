@@ -14,6 +14,10 @@ import {
   Textarea,
   Checkbox,
 } from "../ui";
+import { OptionsEditor } from "./controls/OptionsEditor";
+import { ArrayEditor } from "./controls/ArrayEditor";
+import { IconPicker } from "./controls/IconPicker";
+import { FileTypesEditor } from "./controls/FileTypesEditor";
 
 interface PropertyControlProps {
   property: PropertyDefinition;
@@ -41,6 +45,14 @@ export const PropertyControl = ({
 
   const renderControl = () => {
     switch (property.type) {
+      case "options":
+        return <OptionsEditor value={currentValue} disabled={disabled} onChange={onChange} />;
+      case "array":
+        return <ArrayEditor value={currentValue} disabled={disabled} onChange={onChange} />;
+      case "icon":
+        return <IconPicker value={String(currentValue ?? "info")} disabled={disabled} onChange={onChange} />;
+      case "fileTypes":
+        return <FileTypesEditor value={String(currentValue ?? "")} disabled={disabled} onChange={onChange} />;
       case "text":
       case "image":
         return (

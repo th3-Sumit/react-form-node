@@ -7,6 +7,8 @@ import { Grid } from "./Grid";
 export const gridDefinition: ComponentDefinition = {
   type: "grid",
 
+  group: "layouts",
+
   category: "layout",
 
   label: "Grid",
@@ -29,6 +31,7 @@ export const gridDefinition: ComponentDefinition = {
   properties: [
     {
       key: "columns",
+      responsive: true,
       label: "Columns",
       type: "number",
       min: 1,

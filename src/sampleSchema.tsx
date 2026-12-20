@@ -6,6 +6,11 @@ const schema = createSchema({
   description: "Register a new student",
 
   settings: {
+    styles: { padding: 12, gap: 8 },
+    responsive: {
+      tablet: { styles: { padding: 20, gap: 12 } },
+      desktop: { styles: { padding: 32, gap: 16 } },
+    },
     theme: {
       primaryColor: "#0d9488",
       borderRadius: 8,
@@ -51,22 +56,25 @@ schema.nodes = [
         type: NODE_TYPES.GRID,
         category: "layout",
 
+        props: { columns: 1 },
+
         styles: {
           root: {
             display: "grid",
-            gridTemplateColumns: "1fr",
-            gap: 16,
+            gap: 8,
           },
         },
 
         responsive: {
           tablet: {
+            props: { columns: 2 },
             styles: {
               root: {
-                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                gap: 12,
               },
             },
           },
+          desktop: { props: { columns: 3 }, styles: { root: { gap: 16 } } },
         },
 
         children: [
@@ -139,6 +147,8 @@ schema.nodes = [
               inputMode: "tel",
             },
           }),
+          createNode({ type: NODE_TYPES.TEXT, category: "field", fieldName: "city", props: { label: "City" } }),
+          createNode({ type: NODE_TYPES.TEXT, category: "field", fieldName: "state", props: { label: "State" } }),
         ],
       }),
 
@@ -159,6 +169,8 @@ schema.nodes = [
           },
         },
 
+        responsive: { mobile: { styles: { root: { width: "100%" } } }, tablet: { styles: { root: { width: "auto" } } } },
+
         events: {
           click: [
             {
@@ -169,6 +181,7 @@ schema.nodes = [
           ],
         },
       }),
+      createNode({ type: NODE_TYPES.PARAGRAPH, category: "content", props: { text: "Our team will contact you after submission." }, responsive: { mobile: { hidden: true } } }),
     ],
   }),
 ];

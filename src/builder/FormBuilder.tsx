@@ -1,80 +1,84 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Blocks, LayoutTemplate, Settings2 } from "lucide-react";
 
-import type {
-  FormBuilderProps,
-} from "./builder.types";
+import type { FormBuilderProps } from "./builder.types";
 
-import type {
-  EditorThemeOptions,
-} from "./theme";
+import type { EditorThemeOptions } from "./theme";
 
-import {
-  resolveTheme,
-  getThemeVariables,
-} from "./theme";
-
-// import {
-//   BuilderProvider,
-// } from "./providers/BuilderProvider";
+import { resolveTheme, getThemeVariables } from "./theme";
+import { BuilderDragDropProvider } from "./drag-drop/BuilderDragDropProvider";
 
 import { useBuilder } from "./hooks/useBuilder";
 
-// import {
-//   BuilderToolbar,
-// } from "./toolbar/BuilderToolbar";
-
-import {
-  ComponentPanel,
-} from "./panels/ComponentPanel";
-
-import {
-  PropertyPanel,
-} from "./panels/PropertyPanel";
+import { PropertyPanel } from "./panels/PropertyPanel";
 
 import { Canvas } from "./canvas/Canvas";
 
 import { Preview } from "./preview/Preview";
 
 import { flattenNodes } from "../core/engine";
+import { getDeviceFromWidth } from "../core/responsive";
+import { useContainerWidth } from "../hooks/useContainerWidth";
 
 import "../styles/tailwind.css";
 import { BuilderProvider } from "./provider/BuilderProvider";
 import { BuilderToolbar } from "./toolbar/BuilderToolbar";
+import { LeftSidebar } from "./panels/LeftSidebar";
 
 interface BuilderContentProps {
   theme?: EditorThemeOptions;
   className?: string;
 }
 
-const BuilderContent = ({
-  theme,
-  className,
-}: BuilderContentProps) => {
-  const { state } = useBuilder();
+type EditorPane = "components" | "canvas" | "properties";
 
-  const resolvedTheme = useMemo(
-    () => resolveTheme(theme),
-    [theme]
-  );
+const editorPanes = [
+  { value: "components", label: "Components", icon: Blocks },
+  { value: "canvas", label: "Canvas", icon: LayoutTemplate },
+  { value: "properties", label: "Properties", icon: Settings2 },
+] as const;
+
+const BuilderContent = ({ theme, className }: BuilderContentProps) => {
+  const { state, setAutomaticDevice } = useBuilder();
+  const [activePane, setActivePane] = useState<EditorPane>("canvas");
+  const paneId = useId();
+  const { ref: rootRef, width } = useContainerWidth();
+
+  const resolvedTheme = useMemo(() => resolveTheme(theme), [theme]);
 
   const themeVariables = useMemo(
     () => getThemeVariables(resolvedTheme),
-    [resolvedTheme]
+    [resolvedTheme],
   );
 
-  const nodes = useMemo(
-    () => flattenNodes(state.schema),
-    [state.schema]
-  );
+  const nodes = useMemo(() => flattenNodes(state.schema), [state.schema]);
 
   const totalFields = nodes.filter(
-    ({ node }) => node.category === "field"
+    ({ node }) => node.category === "field",
   ).length;
+  const previousView = useRef({ count: nodes.length, selectedId: state.selectedNodeId });
+
+  useEffect(() => {
+    if (width !== null) {
+      setAutomaticDevice(getDeviceFromWidth(width, state.schema.settings.breakpoints));
+    }
+  }, [width, setAutomaticDevice, state.schema.settings.breakpoints]);
+
+  useEffect(() => {
+    const previous = previousView.current;
+    if (nodes.length > previous.count || (previous.selectedId && !state.selectedNodeId)) {
+      setActivePane("canvas");
+    } else if (state.selectedNodeId && state.selectedNodeId !== previous.selectedId) {
+      setActivePane("properties");
+    }
+    previousView.current = { count: nodes.length, selectedId: state.selectedNodeId };
+  }, [nodes.length, state.selectedNodeId]);
 
   return (
     <div
+      ref={rootRef}
       data-rfn-theme={resolvedTheme.mode}
       style={themeVariables}
       className={[
@@ -83,7 +87,7 @@ const BuilderContent = ({
         "rfn:flex-col",
         "rfn:w-full",
         "rfn:h-full",
-        "rfn:min-h-[600px]",
+        "rfn:min-h-150",
         "rfn:overflow-hidden",
         "rfn:border",
         "rfn:border-solid",
@@ -96,34 +100,42 @@ const BuilderContent = ({
         .filter(Boolean)
         .join(" ")}
     >
-      <BuilderToolbar />
+      <BuilderDragDropProvider>
+        <BuilderToolbar />
 
-      {state.mode === "design" ? (
-        <div
+        {state.mode === "design" ? (
+          <div className="rfn:flex rfn:flex-col rfn:flex-1 rfn:min-h-0 rfn:overflow-hidden">
+            <nav className="rfn-builder-pane-nav" aria-label="Editor panels">
+              {editorPanes.map(({ value, label, icon: Icon }) => (
+                <button key={value} type="button" aria-label={label} aria-pressed={activePane === value}
+                  aria-controls={`${paneId}-${value}`}
+                  data-active={activePane === value}
+                  onClick={() => setActivePane(value)}>
+                  <Icon size={17} aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </nav>
+            <div className="rfn-builder-layout">
+              <div id={`${paneId}-components`} className="rfn-builder-pane" data-pane="components" data-active={activePane === "components"}>
+                <LeftSidebar />
+              </div>
+              <div id={`${paneId}-canvas`} className="rfn-builder-pane" data-pane="canvas" data-active={activePane === "canvas"}>
+                <Canvas />
+              </div>
+              <div id={`${paneId}-properties`} className="rfn-builder-pane" data-pane="properties" data-active={activePane === "properties"}>
+                <PropertyPanel key={state.selectedNodeId ?? "empty"} />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <Preview />
+        )}
+
+        {/* Status bar */}
+
+        <footer
           className="
-            rfn:grid
-            rfn:grid-cols-[240px_minmax(0,1fr)_290px]
-            rfn:flex-1
-            rfn:min-h-0
-            rfn:overflow-hidden
-          "
-        >
-          <ComponentPanel />
-
-          <Canvas />
-
-          <PropertyPanel
-            key={state.selectedNodeId ?? "empty"}
-          />
-        </div>
-      ) : (
-        <Preview />
-      )}
-
-      {/* Status bar */}
-
-      <footer
-        className="
           rfn:flex
           rfn:items-center
           rfn:justify-between
@@ -136,36 +148,28 @@ const BuilderContent = ({
           rfn:text-xs
           rfn:text-editor-muted
         "
-      >
-        <div className="rfn:flex rfn:items-center rfn:gap-3">
-          <span>
-            {nodes.length} components
-          </span>
+        >
+          <div className="rfn:flex rfn:items-center rfn:gap-3">
+            <span>{nodes.length} components</span>
 
-          <span>·</span>
+            <span>·</span>
 
-          <span>
-            {totalFields} fields
-          </span>
-        </div>
+            <span>{totalFields} fields</span>
+          </div>
 
-        <span>
-          Schema v{state.schema.schemaVersion}
-        </span>
-      </footer>
+          <span>Schema v{state.schema.schemaVersion}</span>
+        </footer>
+      </BuilderDragDropProvider>
     </div>
   );
 };
 
-export const FormBuilder = (
-  props: FormBuilderProps
-) => {
+export const FormBuilder = (props: FormBuilderProps) => {
   return (
     <BuilderProvider {...props}>
-      <BuilderContent
-        theme={props.theme}
-        className={props.className}
-      />
+      <BuilderDragDropProvider>
+        <BuilderContent theme={props.theme} className={props.className} />
+      </BuilderDragDropProvider>
     </BuilderProvider>
   );
 };

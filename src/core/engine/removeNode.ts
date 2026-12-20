@@ -6,6 +6,7 @@ import type {
 
 import { findNode } from "./findNode";
 import { NodeEngineError } from "./engine.types";
+import { assertNoDeletedFieldReferences } from "./fieldReferences";
 
 export const removeNode = (
   schema: FormSchema,
@@ -17,6 +18,7 @@ export const removeNode = (
       `Node "${nodeId}" was not found`
     );
   }
+  assertNoDeletedFieldReferences(schema, nodeId);
 
   const remove = (
     nodes: AnyFormNode[]

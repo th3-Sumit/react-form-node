@@ -12,3 +12,4 @@ export * from "./removeNode";
 export * from "./updateNode";
 export * from "./moveNode";
 export * from "./duplicateNode";
+export * from "./fieldReferences";

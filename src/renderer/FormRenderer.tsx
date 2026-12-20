@@ -9,6 +9,9 @@ import { FormProvider } from "./providers/FormProvider";
 import { useFormContext } from "./hooks/useFormContext";
 
 import { RenderNode } from "./RenderNode";
+import { resolveFormStyles } from "../core/theme";
+import { useResponsiveDevice } from "../hooks/useResponsiveDevice";
+import type { CSSProperties } from "react";
 
 type RendererContentProps = Pick<FormRendererProps, "className" | "style">;
 
@@ -30,10 +33,18 @@ const RendererContent = forwardRef<FormRendererRef, RendererContentProps>(
         setError: form.setError,
 
         clearErrors: form.clearErrors,
+        getErrors: form.getErrors,
+        validate: form.validate,
+        validateField: form.validateField,
+        isValid: form.isValid,
 
         reset: form.reset,
 
         submit: form.submit,
+        executeActions: form.executeActions,
+        getActionState: form.getActionState,
+        setFieldOptions: form.setFieldOptions,
+        clearFieldOptions: form.clearFieldOptions,
       }),
       [
         form.getValues,
@@ -42,13 +53,22 @@ const RendererContent = forwardRef<FormRendererRef, RendererContentProps>(
         form.setValues,
         form.setError,
         form.clearErrors,
+        form.getErrors,
+        form.validate,
+        form.validateField,
+        form.isValid,
         form.reset,
         form.submit,
+        form.executeActions,
+        form.getActionState,
+        form.setFieldOptions,
+        form.clearFieldOptions,
       ],
     );
 
     return (
       <form
+        ref={form.formRootRef}
         className={className}
         aria-busy={form.isSubmitting}
         noValidate
@@ -60,14 +80,15 @@ const RendererContent = forwardRef<FormRendererRef, RendererContentProps>(
           });
         }}
         style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 16,
-          width: "100%",
-          boxSizing: "border-box",
+          ...(resolveFormStyles(form.effectiveSettings) as CSSProperties),
           ...style,
         }}
       >
+        {form.validationSummary && (
+          <div role="alert" tabIndex={-1} style={{ color: "var(--rfn-error-color, #b42318)", marginBlockEnd: 12 }}>
+            {form.validationSummary}
+          </div>
+        )}
         {form.schema.nodes.map((node) => (
           <RenderNode key={node.id} node={node} />
         ))}
@@ -80,14 +101,17 @@ RendererContent.displayName = "RendererContent";
 
 export const FormRenderer = forwardRef<FormRendererRef, FormRendererProps>(
   (props, ref) => {
+    const { ref: hostRef, device } = useResponsiveDevice(props.schema.settings.breakpoints, props.device);
     return (
-      <FormProvider {...props}>
-        <RendererContent
-          ref={ref}
-          className={props.className}
-          style={props.style}
-        />
-      </FormProvider>
+      <div ref={hostRef} data-rfn-form-host="" style={{ width: "100%", minWidth: 0 }}>
+        <FormProvider {...props} device={device}>
+          <RendererContent
+            ref={ref}
+            className={props.className}
+            style={props.style}
+          />
+        </FormProvider>
+      </div>
     );
   },
 );

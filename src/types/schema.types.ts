@@ -2,8 +2,9 @@ import type { FormId, JsonObject } from "./common.types";
 
 import type { AnyFormNode } from "./node.types";
 import type { NodeStyle } from "./style.types";
-import type { Breakpoints } from "./responsive.types";
+import type { Breakpoints, ResponsiveFormConfig } from "./responsive.types";
 import type { ValidationMode } from "./validation.types";
+import type { FormEvents } from "./action.types";
 
 export interface FormTheme {
   primaryColor?: string;
@@ -27,6 +28,8 @@ export interface FormSettings {
 
   styles?: NodeStyle;
 
+  responsive?: ResponsiveFormConfig;
+
   submitOnEnter?: boolean;
 
   validateHiddenFields?: boolean;
@@ -46,6 +49,8 @@ export interface FormSchema {
   settings: FormSettings;
 
   nodes: AnyFormNode[];
+
+  events?: FormEvents;
 
   metadata?: JsonObject;
 }

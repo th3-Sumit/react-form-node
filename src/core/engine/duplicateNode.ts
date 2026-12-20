@@ -8,6 +8,7 @@ import type {
 import type {
   NodeDestination,
 } from "./engine.types";
+import type { ComponentRegistry } from "../registry/registry.types";
 
 import { NodeEngineError } from "./engine.types";
 
@@ -25,7 +26,8 @@ export interface DuplicateNodeResult {
 export const duplicateNode = (
   schema: FormSchema,
   nodeId: NodeId,
-  destination?: NodeDestination
+  destination?: NodeDestination,
+  registry?: ComponentRegistry,
 ): DuplicateNodeResult => {
   const location = findNodeLocation(
     schema,
@@ -125,6 +127,8 @@ export const duplicateNode = (
           (rule) => ({
             ...rule,
             id: generateId("rule"),
+            value: rule.type === "matchesField" && typeof rule.value === "string"
+              ? fieldNameMap.get(rule.value) ?? rule.value : rule.value,
           })
         );
       }
@@ -148,6 +152,16 @@ export const duplicateNode = (
       )) {
         actions?.forEach((action) => {
           action.id = generateId("action");
+          if (action.when) action.when = remapConditionGroup(action.when);
+          if (action.validationScope?.type === "fields") action.validationScope.fields =
+            action.validationScope.fields.map((field) => fieldNameMap.get(field) ?? field);
+          if (action.type !== "custom" && action.payload) {
+            if (typeof action.payload.fieldName === "string") action.payload.fieldName =
+              fieldNameMap.get(action.payload.fieldName) ?? action.payload.fieldName;
+            if (action.type === "setValues" && action.payload.values && typeof action.payload.values === "object" && !Array.isArray(action.payload.values))
+              action.payload.values = Object.fromEntries(Object.entries(action.payload.values).map(([field, value]) =>
+                [fieldNameMap.get(field) ?? field, value]));
+          }
         });
       }
     }
@@ -174,7 +188,8 @@ export const duplicateNode = (
   const updatedSchema = addNode(
     schema,
     duplicatedNode,
-    target
+    target,
+    registry,
   );
 
   return {

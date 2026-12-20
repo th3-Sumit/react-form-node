@@ -2,16 +2,16 @@ import { useState } from "react";
 
 import {
   FormBuilder,
-  createSchema,
+  FormRenderer,
 } from "./index";
+import studentSchema from "./sampleSchema";
+import showcaseSchema from "./componentShowcaseSchema";
+import phase8DemoSchema, { demoValidators } from "./phase8DemoSchema";
+import phase9DemoSchema from "./phase9DemoSchema";
 
 import type {
   EditorThemeMode,
 } from "./index";
-
-const initialSchema = createSchema({
-  name: "Student Registration",
-});
 
 const App = () => {
   const [mode, setMode] =
@@ -22,6 +22,8 @@ const App = () => {
 
   const [radius, setRadius] =
     useState(6);
+  const [view, setView] = useState<"builder" | "student" | "showcase" | "validation" | "actions">("builder");
+  const [submitted, setSubmitted] = useState<string>("");
 
   return (
     <div
@@ -39,6 +41,15 @@ const App = () => {
           marginBottom: 20,
         }}
       >
+        <label>View
+          <select value={view} onChange={(event) => setView(event.target.value as typeof view)}>
+            <option value="builder">Builder</option>
+            <option value="student">Student registration renderer</option>
+            <option value="showcase">Component showcase renderer</option>
+            <option value="validation">Validation and conditions demo</option>
+            <option value="actions">Actions demo</option>
+          </select>
+        </label>
         <button
           type="button"
           onClick={() =>
@@ -87,8 +98,7 @@ const App = () => {
         </label>
       </div>
 
-      <FormBuilder
-        initialSchema={initialSchema}
+      {view === "builder" ? <FormBuilder
         theme={{
           mode,
 
@@ -106,15 +116,42 @@ const App = () => {
           );
         }}
         onSave={(schema) => {
-          console.log(
-            "Saved schema:",
-            schema
-          );
+          const file = new Blob([JSON.stringify(schema, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(file);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `${schema.name.trim().replace(/[^a-z0-9_-]+/gi, "-") || "form"}.json`;
+          link.click();
+          window.setTimeout(() => URL.revokeObjectURL(url), 0);
         }}
         onError={(error) => {
           console.error(error);
         }}
-      />
+      /> : <>
+        <p>{view === "actions" ? "Choose a country to load cities, save a draft, or submit." : view === "showcase" ? "Uploads here use an in-memory mock callback." : view === "validation" ? "Choose Business to reveal a required business name." : "Student registration example"}</p>
+        <FormRenderer schema={view === "student" ? studentSchema : view === "validation" ? phase8DemoSchema : view === "actions" ? phase9DemoSchema : showcaseSchema}
+          validators={demoValidators}
+          actions={{
+            loadCities: async ({ getValue, setFieldOptions, clearValue, signal }) => {
+              await new Promise((resolve) => window.setTimeout(resolve, 250));
+              if (signal.aborted) return;
+              const country = getValue("country");
+              setFieldOptions("city", country === "US" ? [
+                { id: "ny", label: "New York", value: "NY" }, { id: "sf", label: "San Francisco", value: "SF" },
+              ] : country === "CA" ? [
+                { id: "to", label: "Toronto", value: "TO" }, { id: "va", label: "Vancouver", value: "VA" },
+              ] : []);
+              clearValue("city");
+            },
+            saveDraft: async ({ getValues, signal }) => {
+              await new Promise((resolve) => window.setTimeout(resolve, 250));
+              if (!signal.aborted) setSubmitted(`Draft: ${JSON.stringify(getValues(), null, 2)}`);
+            },
+          }}
+          onUpload={async ({ files }) => files.map((file) => ({ id: crypto.randomUUID(), name: file.name, size: file.size, type: file.type }))}
+          onSubmit={(values) => setSubmitted(JSON.stringify(values, null, 2))} />
+        {submitted && <pre>{submitted}</pre>}
+      </>}
     </div>
   );
 };

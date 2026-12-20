@@ -95,6 +95,7 @@ export const TextField = ({
             : ""
         }
         placeholder={placeholder}
+        autoComplete={typeof node.props.autoComplete === "string" ? node.props.autoComplete : undefined}
         disabled={disabled}
         readOnly={
           isBuilder ||

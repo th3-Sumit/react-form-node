@@ -1,17 +1,20 @@
-import type { DeviceType } from "../../types";
+import type { DeviceType, Breakpoints } from "../../types";
+import { resolveBreakpoints } from "../../core/responsive";
 
 export const getDeviceWidth = (
-  device: DeviceType
+  device: DeviceType,
+  breakpoints?: Breakpoints,
 ): string => {
+  const limits = resolveBreakpoints(breakpoints);
   switch (device) {
     case "mobile":
-      return "375px";
+      return `${Math.min(375, limits.tablet * 0.8)}px`;
 
     case "tablet":
-      return "768px";
+      return `${Math.min(Math.max(limits.tablet, 768), (limits.tablet + limits.desktop) / 2)}px`;
 
     case "desktop":
     default:
-      return "100%";
+      return `${Math.max(limits.desktop, 1200)}px`;
   }
 };

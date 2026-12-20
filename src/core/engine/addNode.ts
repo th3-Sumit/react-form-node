@@ -6,6 +6,7 @@ import type {
 import type {
   NodeDestination,
 } from "./engine.types";
+import type { ComponentRegistry } from "../registry/registry.types";
 
 import { NodeEngineError } from "./engine.types";
 
@@ -21,7 +22,8 @@ import {
 export const addNode = (
   schema: FormSchema,
   node: AnyFormNode,
-  destination: NodeDestination = {}
+  destination: NodeDestination = {},
+  registry?: ComponentRegistry,
 ): FormSchema => {
   const {
     parentId = null,
@@ -55,6 +57,13 @@ export const addNode = (
       "INVALID_PARENT",
       "Only layout nodes can contain children"
     );
+  }
+
+  const rules = registry?.get(parent.type)?.nesting;
+  if (rules?.allowedCategories && !rules.allowedCategories.includes(node.category) ||
+    rules?.allowedTypes && !rules.allowedTypes.includes(node.type) ||
+    rules?.maxChildren !== undefined && (parent.children?.length ?? 0) >= rules.maxChildren) {
+    throw new NodeEngineError("INVALID_PARENT", `Component "${node.type}" is not allowed inside "${parent.type}"`);
   }
 
   const nodes = mapNodeTree(

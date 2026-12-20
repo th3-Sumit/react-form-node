@@ -6,6 +6,7 @@ import type {
 import type {
   NodeDestination,
 } from "./engine.types";
+import type { ComponentRegistry } from "../registry/registry.types";
 
 import { NodeEngineError } from "./engine.types";
 
@@ -17,7 +18,8 @@ import { addNode } from "./addNode";
 export const moveNode = (
   schema: FormSchema,
   nodeId: NodeId,
-  destination: NodeDestination = {}
+  destination: NodeDestination = {},
+  registry?: ComponentRegistry,
 ): FormSchema => {
   const location = findNodeLocation(
     schema,
@@ -67,6 +69,7 @@ export const moveNode = (
     {
       parentId,
       index,
-    }
+    },
+    registry,
   );
 };

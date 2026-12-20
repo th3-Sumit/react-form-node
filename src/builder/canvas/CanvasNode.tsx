@@ -1,15 +1,31 @@
 "use client";
 
-import { Plus, EyeOff } from "lucide-react";
+import {
+  EyeOff,
+  GripVertical,
+} from "lucide-react";
 
-import type {
-  AnyFormNode,
-  NodeStyles,
-} from "../../types";
+import type { AnyFormNode } from "../../types";
+import { resolveResponsiveNode, resolveResponsiveFormSettings } from "../../core/responsive";
+
+import {
+  useDraggable,
+} from "../../adapters/drag-drop";
+
+import {
+  findNodeLocation,
+  findNode,
+} from "../../core/engine";
 
 import { useBuilder } from "../hooks/useBuilder";
 
-import { SelectionOverlay } from "./SelectionOverlay";
+import {
+  SelectionOverlay,
+} from "./SelectionOverlay";
+
+import {
+  CanvasChildren,
+} from "./CanvasChildren";
 
 interface CanvasNodeProps {
   node: AnyFormNode;
@@ -25,11 +41,44 @@ export const CanvasNode = ({
   } = useBuilder();
 
   const definition = registry.get(node.type);
+  const effectiveSettings = resolveResponsiveFormSettings(state.schema.settings, state.device);
+  const effective = resolveResponsiveNode(node, state.device, definition, effectiveSettings.theme);
 
   const isSelected =
     state.selectedNodeId === node.id;
 
-  if (!definition || definition.category !== node.category) {
+  const location = findNodeLocation(
+    state.schema,
+    node.id
+  );
+
+  const isLocked = Boolean(
+    location?.path.some(
+      (id) => findNode(state.schema, id)?.locked
+    )
+  );
+
+  const {
+    setNodeRef,
+    setActivatorNodeRef,
+    attributes,
+    listeners,
+    isDragging,
+  } = useDraggable({
+    id: `node:${node.id}`,
+
+    item: {
+      kind: "node",
+      nodeId: node.id,
+    },
+
+    disabled: isLocked,
+  });
+
+  if (
+    !definition ||
+    definition.category !== node.category
+  ) {
     return (
       <div
         onClick={(event) => {
@@ -52,45 +101,14 @@ export const CanvasNode = ({
 
   const Component = definition.component;
 
-  const defaultStyles =
-    definition.defaultStyles ?? {};
-
-  const customStyles =
-    node.styles ?? {};
-
-  const slotKeys = new Set([
-    ...Object.keys(defaultStyles.slots ?? {}),
-    ...Object.keys(customStyles.slots ?? {}),
-  ]);
-
-  const styles: NodeStyles = {
-    root: {
-      ...defaultStyles.root,
-      ...customStyles.root,
-    },
-
-    slots: Object.fromEntries(
-      Array.from(slotKeys).map((key) => [
-        key,
-        {
-          ...defaultStyles.slots?.[key],
-          ...customStyles.slots?.[key],
-        },
-      ])
-    ),
-
-    states: {
-      ...defaultStyles.states,
-      ...customStyles.states,
-    },
-  };
+  const styles = effective.styles;
 
   const resolvedNode: AnyFormNode = {
-    ...node,
+    ...effective.node,
 
     props: {
       ...definition.defaultProps,
-      ...node.props,
+      ...effective.node.props,
     },
   };
 
@@ -104,12 +122,9 @@ export const CanvasNode = ({
       )
     );
 
-  const isEmptyLayout =
-    node.category === "layout" &&
-    node.children.length === 0;
-
   return (
     <div
+      ref={setNodeRef}
       data-node-id={node.id}
       onClick={(event) => {
         event.stopPropagation();
@@ -118,8 +133,10 @@ export const CanvasNode = ({
       onKeyDown={(event) => {
         if (
           event.target === event.currentTarget &&
-          (event.key === "Enter" ||
-            event.key === " ")
+          (
+            event.key === "Enter" ||
+            event.key === " "
+          )
         ) {
           event.preventDefault();
           event.stopPropagation();
@@ -139,13 +156,54 @@ export const CanvasNode = ({
         isSelected
           ? "rfn:border-editor-primary"
           : "rfn:border-transparent rfn:hover:border-editor-border",
+
+        isDragging
+          ? "rfn:opacity-30"
+          : "rfn:opacity-100",
       ].join(" ")}
     >
       {isSelected && (
         <SelectionOverlay node={node} />
       )}
 
-      {node.hidden && (
+      {!isLocked && (
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          {...attributes}
+          {...listeners}
+          title="Drag component"
+          aria-label={`Drag ${node.name ?? node.type}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            selectNode(node.id);
+          }}
+          className="
+            rfn:absolute
+            rfn:right-2
+            rfn:top-9
+            rfn:z-10
+            rfn:flex
+            rfn:items-center
+            rfn:justify-center
+            rfn:size-6
+            rfn:p-0
+            rfn:border
+            rfn:border-solid
+            rfn:border-editor-border
+            rfn:rounded-editor
+            rfn:bg-editor-surface
+            rfn:text-editor-muted
+            rfn:cursor-grab
+            rfn:touch-none
+            rfn:active:cursor-grabbing
+          "
+        >
+          <GripVertical size={15} />
+        </button>
+      )}
+
+      {effective.hidden && (
         <div
           className="
             rfn:flex
@@ -157,6 +215,7 @@ export const CanvasNode = ({
           "
         >
           <EyeOff size={13} />
+
           Hidden in rendered form
         </div>
       )}
@@ -164,7 +223,7 @@ export const CanvasNode = ({
       <div
         className="rfn:p-1"
         style={{
-          opacity: node.hidden ? 0.5 : 1,
+          opacity: effective.hidden ? 0.5 : 1,
         }}
       >
         <Component
@@ -180,35 +239,12 @@ export const CanvasNode = ({
           required={isRequired}
           disabled={node.disabled}
         >
-          {node.children?.map((child) => (
-            <CanvasNode
-              key={child.id}
-              node={child}
+          {node.category === "layout" && (
+            <CanvasChildren
+              nodes={node.children}
+              parentId={node.id}
+              grid={node.type === "grid"}
             />
-          ))}
-
-          {isEmptyLayout && (
-            <div
-              className="
-                rfn:flex
-                rfn:flex-col
-                rfn:items-center
-                rfn:justify-center
-                rfn:gap-2
-                rfn:min-h-20
-                rfn:p-4
-                rfn:border
-                rfn:border-dashed
-                rfn:border-editor-border
-                rfn:rounded-editor
-                rfn:text-editor-muted
-                rfn:text-xs
-              "
-            >
-              <Plus size={18} />
-
-              Select this layout and add components.
-            </div>
           )}
         </Component>
       </div>

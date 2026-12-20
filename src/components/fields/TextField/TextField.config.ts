@@ -7,6 +7,8 @@ import { TextField } from "./TextField";
 export const textFieldDefinition: ComponentDefinition = {
   type: "text",
 
+  group: "basic-fields",
+
   category: "field",
 
   label: "Text Field",
@@ -94,6 +96,7 @@ export const textFieldDefinition: ComponentDefinition = {
       min: 1,
       group: "Behavior",
     },
+    { key: "autoComplete", label: "Autocomplete", type: "text", group: "Behavior" },
   ],
 
   styleSlots: [
@@ -119,7 +122,9 @@ export const textFieldDefinition: ComponentDefinition = {
     "required",
     "minLength",
     "maxLength",
+    "length",
     "pattern",
+    "matchesField",
     "custom",
   ],
 

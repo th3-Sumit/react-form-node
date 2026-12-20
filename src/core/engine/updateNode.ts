@@ -10,6 +10,7 @@ import type {
 
 import { NodeEngineError } from "./engine.types";
 import { findNode } from "./findNode";
+import { renameFieldReferences } from "./fieldReferences";
 
 import {
   mapNodeTree,
@@ -88,8 +89,10 @@ export const updateNode = (
     }
   );
 
-  return assertValidSchema({
+  const next = {
     ...schema,
     nodes,
-  });
+  };
+  return assertValidSchema(node.category === "field" && updates.fieldName && updates.fieldName !== node.fieldName
+    ? renameFieldReferences(next, node.fieldName, updates.fieldName) : next);
 };

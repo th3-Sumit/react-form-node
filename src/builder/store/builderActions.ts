@@ -6,7 +6,10 @@ import type {
 
 import type {
   BuilderMode,
+  ResponsiveEditScope,
 } from "../builder.types";
+import type { ResponsiveOverride, ResponsiveFormOverride } from "../../types";
+import type { ResponsiveNodeTarget, ResponsiveFormTarget } from "../../core/responsive";
 
 export type BuilderAction =
   | {
@@ -27,6 +30,18 @@ export type BuilderAction =
       type: "SET_DEVICE";
       payload: DeviceType;
     }
+
+  | {
+      type: "SET_DEVICE_AUTOMATIC";
+      payload: DeviceType;
+    }
+
+  | { type: "SET_RESPONSIVE_SCOPE"; payload: ResponsiveEditScope }
+  | { type: "UPDATE_RESPONSIVE_NODE"; payload: { nodeId: NodeId; device: DeviceType; patch: ResponsiveOverride; historyLimit: number } }
+  | { type: "REMOVE_RESPONSIVE_NODE"; payload: { nodeId: NodeId; device: DeviceType; target: ResponsiveNodeTarget; historyLimit: number } }
+  | { type: "UPDATE_RESPONSIVE_FORM"; payload: { device: DeviceType; patch: ResponsiveFormOverride; historyLimit: number } }
+  | { type: "REMOVE_RESPONSIVE_FORM"; payload: { device: DeviceType; target: ResponsiveFormTarget; historyLimit: number } }
+  | { type: "UPDATE_BREAKPOINTS"; payload: { breakpoints: Partial<{ tablet: number; desktop: number }>; historyLimit: number } }
 
   | {
       type: "SET_MODE";

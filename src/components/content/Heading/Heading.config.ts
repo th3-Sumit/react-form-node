@@ -7,6 +7,8 @@ import { Heading } from "./Heading";
 export const headingDefinition: ComponentDefinition = {
   type: "heading",
 
+  group: "content",
+
   category: "content",
 
   label: "Heading",
@@ -36,6 +38,7 @@ export const headingDefinition: ComponentDefinition = {
     },
     {
       key: "level",
+      responsive: true,
       label: "Heading Level",
       type: "select",
       group: "General",

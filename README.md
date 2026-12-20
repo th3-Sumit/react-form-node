@@ -1,75 +1,36 @@
-# React + TypeScript + Vite
+# react-form-node
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A schema driven React form builder and renderer. Applications own schema storage and submission handling.
 
-Currently, two official plugins are available:
+The default registry includes 41 components across basic inputs, selection, date and time, advanced fields, layouts, content, and actions. See [components](docs/components.md), [custom components](docs/custom-components.md), and [file uploads](docs/file-uploads.md).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Development
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+`npm run test`, `npm run typecheck`, `npm run lint`, and `npm run build` verify the package. The build emits ESM, CommonJS, CSS, and TypeScript declarations in `dist/`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+The demo starts with an empty editor. Use **Import form** to load a saved schema JSON file, edit it, then **Save Form** to download the updated JSON. Applications can provide an `initialSchema` and handle `onSave` themselves.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Responsive forms
 
+Forms use their container width. Default breakpoints are 768 px for tablet and 1024 px for desktop. The builder supports base and device specific edits, responsive visibility, form appearance, and custom breakpoints. See [responsive design](docs/responsive-design.md) for schema examples, inheritance rules, and verification steps.
+
+The builder layout also follows its own container width. Wide hosts show the component list, canvas, and properties together. Narrow hosts show one pane at a time with navigation above the canvas. The preview device follows the host width until an editor user selects a device explicitly.
+
+When embedding the published package, import its stylesheet once in the consumer app:
+
+```ts
+import "react-form-node/styles.css";
 ```
+
+## Validation and conditions
+
+The builder’s **Validation** tab configures rules for fields. **Conditions** controls visibility, enabled state, and required state from other field values. Form behavior settings choose validation on submit, blur, or change. Hidden fields are excluded from validation and submission by default. See [validation and conditions](docs/validation-and-conditions.md) for examples and the renderer API.
+# Action and event engine
+
+Configure ordered component and form actions in the builder's **Actions** tab. See [the action guide](docs/actions.md) for the JSON format, custom handlers, preview, and renderer APIs.
+

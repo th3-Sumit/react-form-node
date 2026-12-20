@@ -49,6 +49,8 @@ import { Button } from "./Button";
 export const buttonDefinition: ComponentDefinition = {
   type: "button",
 
+  group: "actions",
+
   category: "action",
 
   label: "Button",
@@ -60,6 +62,9 @@ export const buttonDefinition: ComponentDefinition = {
   defaultProps: {
     label: "Button",
     buttonType: "button",
+    showIcon: false,
+    icon: "star",
+    iconPosition: "left",
   },
 
   defaultStyles: {
@@ -99,7 +104,16 @@ export const buttonDefinition: ComponentDefinition = {
         },
       ],
     },
+    { key: "showIcon", label: "Show icon", type: "boolean", group: "Appearance", responsive: true },
+    { key: "icon", label: "Icon", type: "select", group: "Appearance", options: [
+      { label: "Star", value: "star" }, { label: "Heart", value: "heart" },
+      { label: "Mail", value: "mail" }, { label: "Info", value: "info" },
+    ] },
+    { key: "iconPosition", label: "Icon position", type: "select", group: "Appearance", responsive: true,
+      options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }] },
   ],
+
+  styleSlots: [{ key: "label", label: "Label" }, { key: "icon", label: "Icon" }],
 
   supportedEvents: ["click"],
 };

@@ -5,7 +5,10 @@ import { useState } from "react";
 import {
   Settings2,
   Braces,
-  MousePointer2,
+  Paintbrush,
+  ShieldCheck,
+  GitBranch,
+  Zap,
 } from "lucide-react";
 
 import { useBuilder } from "../hooks/useBuilder";
@@ -13,57 +16,70 @@ import { useBuilder } from "../hooks/useBuilder";
 import { Button, Panel } from "../ui";
 
 import { GeneralProperties } from "../properties/GeneralProperties";
+import { StyleProperties } from "../properties/StyleProperties";
+import { FormProperties } from "../properties/form";
+import { ResponsiveScope } from "../properties/responsive/ResponsiveScope";
+import { ResponsiveNodeProperties } from "../properties/responsive/ResponsiveNodeProperties";
+import { ValidationProperties } from "../properties/ValidationProperties";
+import { ConditionProperties } from "../properties/ConditionProperties";
+import { ActionProperties } from "../properties/ActionProperties";
 
-import { getComponentIcon } from "../utils/componentIcons";
+import { renderComponentIcon } from "../utils/componentIcons";
 
-type PropertyTab = "general" | "schema";
+type PropertyTab = "general" | "style" | "validation" | "conditions" | "actions" | "schema";
+
+const propertyTabs = [
+  {
+    value: "general",
+    label: "General",
+    icon: Settings2,
+  },
+  {
+    value: "style",
+    label: "Style",
+    icon: Paintbrush,
+  },
+  {
+    value: "validation",
+    label: "Validation",
+    icon: ShieldCheck,
+  },
+  {
+    value: "conditions",
+    label: "Conditions",
+    icon: GitBranch,
+  },
+  {
+    value: "actions",
+    label: "Actions",
+    icon: Zap,
+  },
+  {
+    value: "schema",
+    label: "Schema",
+    icon: Braces,
+  },
+] as const;
 
 export const PropertyPanel = () => {
-  const [tab, setTab] =
-    useState<PropertyTab>("general");
+  const [tab, setTab] = useState<PropertyTab>("general");
 
-  const { selectedNode } = useBuilder();
+  const { selectedNode, state, registry, lastError } = useBuilder();
 
+  // Empty selection state
   if (!selectedNode) {
     return (
-      <Panel
-        title="Properties"
-        position="right"
-      >
-        <div
-          className="
-            rfn:flex
-            rfn:flex-col
-            rfn:items-center
-            rfn:justify-center
-            rfn:gap-3
-            rfn:py-16
-            rfn:text-center
-            rfn:text-editor-muted
-          "
-        >
-          <MousePointer2 size={30} />
-
-          <strong>No component selected</strong>
-
-          <span className="rfn:text-xs">
-            Select a component on the canvas
-            to edit its properties.
-          </span>
-        </div>
+      <Panel title="Properties" position="right">
+        {lastError && <p role="alert" className="rfn:text-xs rfn:text-red-600">{lastError}</p>}
+        <FormProperties />
       </Panel>
     );
   }
 
-  const Icon = getComponentIcon(
-    selectedNode.type
-  );
-
   return (
-    <Panel
-      title="Properties"
-      position="right"
-    >
+    <Panel title="Properties" position="right">
+      {lastError && <p role="alert" className="rfn:text-xs rfn:text-red-600">{lastError}</p>}
+      {/* Selected component information */}
       <div
         className="
           rfn:flex
@@ -75,12 +91,9 @@ export const PropertyPanel = () => {
           rfn:rounded-editor
         "
       >
-        <Icon
-          size={21}
-          className="rfn:text-editor-primary"
-        />
+        {renderComponentIcon(selectedNode.type, { size: 21, className: "rfn:shrink-0 rfn:text-editor-primary" }, registry.get(selectedNode.type)?.icon)}
 
-        <div className="rfn:min-w-0">
+        <div className="rfn:min-w-0 rfn:flex-1">
           <div className="rfn:font-medium rfn:truncate">
             {selectedNode.name ?? selectedNode.type}
           </div>
@@ -91,6 +104,9 @@ export const PropertyPanel = () => {
         </div>
       </div>
 
+      <ResponsiveScope />
+
+      {/* Property navigation tabs */}
       <div
         className="
           rfn:grid
@@ -102,39 +118,64 @@ export const PropertyPanel = () => {
           rfn:rounded-editor
         "
       >
-        <Button
-          size="sm"
-          variant={tab === "general" ? "primary" : "ghost"}
-          onClick={() => setTab("general")}
-        >
-          <Settings2 size={14} />
-          General
-        </Button>
+        {propertyTabs.map((item) => {
+          const TabIcon = item.icon;
+          const isActive = tab === item.value;
 
-        <Button
-          size="sm"
-          variant={tab === "schema" ? "primary" : "ghost"}
-          onClick={() => setTab("schema")}
-        >
-          <Braces size={14} />
-          Schema
-        </Button>
+          return (
+            <Button
+              key={item.value}
+              type="button"
+              size="sm"
+              variant={isActive ? "primary" : "ghost"}
+              aria-pressed={isActive}
+              onClick={() => setTab(item.value)}
+            >
+              <TabIcon
+  size={14}
+  className="rfn:shrink-0"
+/>
+
+<span className="rfn:whitespace-nowrap">
+  {item.label}
+</span>
+            </Button>
+          );
+        })}
       </div>
 
-      {tab === "general" ? (
+      {/* General properties */}
+      {tab === "general" && state.responsiveScope === "device" && <ResponsiveNodeProperties node={selectedNode} tab="general" />}
+      {tab === "general" && state.responsiveScope === "base" && (
         <GeneralProperties
           key={selectedNode.id}
           node={selectedNode}
         />
-      ) : (
+      )}
+
+      {/* Style properties */}
+      {tab === "style" && state.responsiveScope === "device" && <ResponsiveNodeProperties node={selectedNode} tab="style" />}
+      {tab === "style" && state.responsiveScope === "base" && (
+        <StyleProperties key={selectedNode.id} />
+      )}
+      {tab === "validation" && (selectedNode.category === "field"
+        ? <ValidationProperties node={selectedNode} />
+        : <p className="rfn:text-xs">Validation applies to fields.</p>)}
+      {tab === "conditions" && <ConditionProperties node={selectedNode} />}
+      {tab === "actions" && <ActionProperties node={selectedNode} />}
+
+      {/* Component schema */}
+      {tab === "schema" && (
         <pre
           className="
+            rfn:m-0
             rfn:p-3
             rfn:bg-editor-background
             rfn:rounded-editor
             rfn:text-xs
-            rfn:whitespace-pre-wrap
-            rfn:break-all
+            rfn:whitespace-pre
+            rfn:overflow-x-auto
+            rfn:max-w-full
           "
         >
           {JSON.stringify(selectedNode, null, 2)}

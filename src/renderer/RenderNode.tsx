@@ -5,30 +5,26 @@ import type {
   NodeEvent,
 } from "../types";
 import { UnknownComponent } from "./Components/UnknownComponent";
+import { resolveResponsiveNode } from "../core/responsive";
 
 import {
   useFormContext,
 } from "./hooks/useFormContext";
 
-interface RenderNodeProps {
-  node: AnyFormNode;
-
-  inheritedDisabled?: boolean;
-}
+interface RenderNodeProps { node: AnyFormNode; }
 
 export const RenderNode = ({
   node,
-  inheritedDisabled = false,
 }: RenderNodeProps) => {
   const form = useFormContext();
-
-  if (node.hidden) {
-    return null;
-  }
 
   const definition = form.registry.get(
     node.type
   );
+
+  const effective = resolveResponsiveNode(node, form.device, definition, form.effectiveSettings.theme);
+  const state = form.runtime.nodes.get(node.id);
+  if (state?.hidden) return null;
 
   if (
     !definition ||
@@ -52,15 +48,9 @@ export const RenderNode = ({
     ? node.fieldName
     : undefined;
 
-  const disabled =
-    form.disabled ||
-    inheritedDisabled ||
-    Boolean(node.disabled) ||
-    form.isSubmitting;
+  const disabled = Boolean(state?.disabled) || form.isSubmitting;
 
-  const readOnly =
-    form.readOnly ||
-    node.props.readOnly === true;
+  const readOnly = Boolean(state?.readOnly);
 
   const value = fieldName !== undefined
     ? form.values[fieldName]
@@ -74,46 +64,19 @@ export const RenderNode = ({
     ? form.errors[fieldName]
     : undefined;
 
-  const required = isField
-    ? Boolean(
-        node.validation?.some(
-          (rule) => rule.type === "required"
-        )
-      )
-    : false;
+  const required = Boolean(state?.required);
 
-  const styles = {
-    root: {
-      ...definition.defaultStyles?.root,
-      ...node.styles?.root,
-    },
-
-    slots: Object.fromEntries(
-      Array.from(
-        new Set([
-          ...Object.keys(
-            definition.defaultStyles?.slots ?? {}
-          ),
-          ...Object.keys(
-            node.styles?.slots ?? {}
-          ),
-        ])
-      ).map((slot) => [
-        slot,
-        {
-          ...definition.defaultStyles?.slots?.[slot],
-          ...node.styles?.slots?.[slot],
-        },
-      ])
-    ),
-  };
+  const styles = effective.styles;
 
   const resolvedNode: AnyFormNode = {
-    ...node,
+    ...effective.node,
 
     props: {
       ...definition.defaultProps,
-      ...node.props,
+      ...effective.node.props,
+      ...(fieldName && form.fieldOptions[fieldName] ? { options: form.fieldOptions[fieldName].map((option) => ({
+        id: option.id, label: option.label, value: option.value, ...(option.disabled === undefined ? {} : { disabled: option.disabled }),
+      })) } : {}),
       ...(readOnly
         ? { readOnly: true }
         : {}),
@@ -126,9 +89,10 @@ export const RenderNode = ({
     if (disabled) {
       return;
     }
+    if ((event === "focus" || event === "blur") && form.isActionFocus()) return;
 
     if (fieldName && event === "blur") {
-      form.setTouched(fieldName);
+      form.handleFieldBlur(fieldName);
     }
 
     if (
@@ -140,27 +104,12 @@ export const RenderNode = ({
 
     form.emitEvent(node, event);
 
-    // Temporary submit/reset handling.
-    // The complete Action Engine comes later.
-
-    if (
-      node.type === "button" &&
-      event === "click"
-    ) {
-      if (node.props.buttonType === "submit") {
-        void form.submit().catch(() => {
-          // Already reported through onSubmitError.
-        });
-      }
-
-      if (node.props.buttonType === "reset") {
-        form.reset();
-      }
-    }
+    void form.dispatchNodeEvent(resolvedNode, event);
   };
 
   return (
     <Component
+      key={node.type === "file" || node.type === "imageUpload" ? form.resetVersion : undefined}
       node={resolvedNode}
       mode="renderer"
       styles={styles}
@@ -184,12 +133,14 @@ export const RenderNode = ({
         }
       }}
       onEvent={handleEvent}
+      onUpload={form.onUpload}
+      onUploadStatus={form.setUploadStatus}
+      actionPending={form.actionState.active.some((item) => item.nodeId === node.id)}
     >
       {node.children?.map((child) => (
         <RenderNode
           key={child.id}
           node={child}
-          inheritedDisabled={disabled}
         />
       ))}
     </Component>

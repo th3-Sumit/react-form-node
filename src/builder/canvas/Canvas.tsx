@@ -1,13 +1,29 @@
 "use client";
 
-import { Monitor, Tablet, Smartphone } from "lucide-react";
+import type { CSSProperties } from "react";
+import { resolveFormStyles } from "../../core/theme";
+import { resolveResponsiveFormSettings } from "../../core/responsive";
+
+import {
+  Monitor,
+  Tablet,
+  Smartphone,
+} from "lucide-react";
 
 import { useBuilder } from "../hooks/useBuilder";
 
-import { CanvasNode } from "./CanvasNode";
-import { EmptyCanvas } from "./EmptyCanvas";
+import {
+  useBuilderDrag,
+} from "../drag-drop/BuilderDragContext";
 
-import { getDeviceWidth } from "../utils/getDeviceWidth";
+import { CanvasChildren } from "./CanvasChildren";
+import { EmptyCanvas } from "./EmptyCanvas";
+import { DropZone } from "./DropZone";
+
+import {
+  getDeviceWidth,
+} from "../utils/getDeviceWidth";
+import { FittedDeviceFrame } from "../ui/FittedDeviceFrame";
 
 const deviceIcons = {
   desktop: Monitor,
@@ -16,9 +32,17 @@ const deviceIcons = {
 };
 
 export const Canvas = () => {
-  const { state, selectNode } = useBuilder();
+  const {
+    state,
+    selectNode,
+  } = useBuilder();
 
-  const DeviceIcon = deviceIcons[state.device];
+  const { isDragging } = useBuilderDrag();
+
+  const DeviceIcon =
+    deviceIcons[state.device];
+  const effectiveSettings = resolveResponsiveFormSettings(state.schema.settings, state.device);
+  const deviceWidth = getDeviceWidth(state.device, state.schema.settings.breakpoints);
 
   return (
     <main
@@ -26,7 +50,7 @@ export const Canvas = () => {
       className="
         rfn:flex
         rfn:flex-col
-        rfn:items-center
+        rfn:items-stretch
         rfn:min-w-0
         rfn:min-h-0
         rfn:overflow-auto
@@ -38,6 +62,7 @@ export const Canvas = () => {
         className="
           rfn:flex
           rfn:items-center
+          rfn:self-center
           rfn:gap-2
           rfn:mb-4
           rfn:text-xs
@@ -46,49 +71,47 @@ export const Canvas = () => {
       >
         <DeviceIcon size={15} />
 
-        <span className="rfn:capitalize">{state.device}</span>
+        <span className="rfn:capitalize">
+          {state.device}
+        </span>
 
         <span>·</span>
 
-        <span>{getDeviceWidth(state.device)}</span>
+        <span>
+          {deviceWidth}
+        </span>
       </div>
 
-      <div
-        className="
-          rfn:w-full
-          rfn:min-h-112.5
-          rfn:p-5
-          rfn:rounded-editor
-          rfn:shadow-sm
-          rfn:transition-[width]
-          rfn:duration-200
-        "
-        style={{
-          width: getDeviceWidth(state.device),
-          maxWidth: "100%",
-
-          backgroundColor: "#ffffff",
-          color: "#111827",
-
-          colorScheme: "light",
-
-          fontFamily: "Arial, sans-serif",
-
-          fontSize: 14,
-
-          ...state.schema.settings.styles,
-        }}
-      >
-        {state.schema.nodes.length === 0 ? (
-          <EmptyCanvas />
-        ) : (
-          <div className="rfn:flex rfn:flex-col rfn:gap-3">
-            {state.schema.nodes.map((node) => (
-              <CanvasNode key={node.id} node={node} />
-            ))}
-          </div>
-        )}
-      </div>
+      <FittedDeviceFrame deviceWidth={deviceWidth} fluid={state.schema.nodes.length === 0}>
+        <div
+          data-rfn-form=""
+          className="rfn:min-h-[450px] rfn:shadow-sm"
+          style={{
+            ...(resolveFormStyles(effectiveSettings) as CSSProperties),
+            colorScheme: "light",
+          }}
+        >
+          {state.schema.nodes.length === 0 ? (
+            isDragging ? (
+              <DropZone
+                parentId={null}
+                index={0}
+                empty
+                label="Drop your first component here"
+              />
+            ) : (
+              <EmptyCanvas />
+            )
+          ) : (
+            <div className="rfn:flex rfn:flex-col rfn:gap-1">
+              <CanvasChildren
+                nodes={state.schema.nodes}
+                parentId={null}
+              />
+            </div>
+          )}
+        </div>
+      </FittedDeviceFrame>
     </main>
   );
 };

@@ -32,6 +32,10 @@
 .rfn-root {
   box-sizing: border-box;
 
+  container: rfn-builder / inline-size;
+
+  min-width: 0;
+
   font-family: var(--rfn-editor-font-family);
 
   font-size: var(--rfn-editor-font-size);
@@ -57,4 +61,117 @@
 
 .rfn-root[data-rfn-theme="dark"] {
   color-scheme: dark;
+}
+
+.rfn-builder-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 290px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rfn-builder-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rfn-builder-pane > * {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.rfn-builder-pane-nav {
+  display: none;
+}
+
+@container rfn-builder (max-width: 1050px) {
+  .rfn-builder-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rfn-builder-pane-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 8px;
+    border-bottom: 1px solid var(--rfn-editor-border);
+    background: var(--rfn-editor-surface);
+  }
+
+  .rfn-builder-pane-nav button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 8px 4px;
+    border: 0;
+    border-radius: var(--rfn-editor-radius);
+    background: transparent;
+    color: var(--rfn-editor-muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+  }
+
+  .rfn-builder-pane-nav button[data-active="true"] {
+    background: var(--rfn-editor-primary);
+    color: var(--rfn-editor-primary-foreground);
+  }
+
+  .rfn-builder-pane-nav button:focus-visible {
+    outline: 2px solid var(--rfn-editor-primary);
+    outline-offset: 2px;
+  }
+
+  .rfn-builder-pane[data-active="false"] {
+    display: none;
+  }
+
+  .rfn-builder-pane[data-pane="properties"] > aside {
+    border-left: 0;
+  }
+}
+
+@container rfn-builder (max-width: 700px) {
+  .rfn-builder-toolbar {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .rfn-builder-brand {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .rfn-builder-brand > div:last-child {
+    min-width: 0;
+  }
+
+  .rfn-builder-brand > div:last-child > div {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rfn-builder-actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  .rfn-builder-actions button {
+    white-space: nowrap;
+  }
+}
+
+@container rfn-builder (max-width: 360px) {
+  .rfn-builder-pane-nav button span {
+    display: none;
+  }
 }

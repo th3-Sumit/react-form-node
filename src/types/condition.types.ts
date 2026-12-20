@@ -12,9 +12,14 @@ export type ConditionOperator =
   | "in"
   | "notIn"
   | "isEmpty"
-  | "isNotEmpty";
+  | "isNotEmpty"
+  | "startsWith"
+  | "endsWith"
+  | "containsAny"
+  | "containsAll";
 
 export interface Condition {
+  id?: string;
   field: FieldName;
 
   operator: ConditionOperator;
@@ -23,6 +28,7 @@ export interface Condition {
 }
 
 export interface ConditionGroup {
+  id?: string;
   logic: "and" | "or";
 
   conditions: Array<Condition | ConditionGroup>;
@@ -38,6 +44,8 @@ export type ConditionEffect =
 
 export interface ConditionalRule {
   id: string;
+
+  enabled?: boolean;
 
   when: ConditionGroup;
 

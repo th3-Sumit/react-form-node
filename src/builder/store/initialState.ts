@@ -19,6 +19,8 @@ export const createInitialBuilderState = (
     selectedNodeId: null,
 
     device: "desktop",
+    deviceSelection: "auto",
+    responsiveScope: "base",
 
     mode: "design",
 

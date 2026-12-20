@@ -1,6 +1,7 @@
 import { LayoutTemplate } from "lucide-react";
 
 import { Button } from "../ui";
+import { ImportFormButton } from "../ui/ImportFormButton";
 import { useBuilder } from "../hooks/useBuilder";
 
 export const EmptyCanvas = () => {
@@ -57,6 +58,10 @@ export const EmptyCanvas = () => {
           Add your first section
         </Button>
       )}
+
+      <div className="rfn:mt-3">
+        <ImportFormButton />
+      </div>
     </div>
   );
 };

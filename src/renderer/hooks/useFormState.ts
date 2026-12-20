@@ -36,7 +36,10 @@ export const useFormState = ({
     () => initialValues,
   );
 
-  const [internalErrors, setInternalErrors] = useState<FormErrors>({});
+  const [manualErrors, setManualErrors] = useState<FormErrors>({});
+  const [validationErrors, setValidationErrorsState] = useState<FormErrors>({});
+  const manualErrorsRef = useRef<FormErrors>({});
+  const validationErrorsRef = useRef<FormErrors>({});
 
   const [touched, setTouchedState] = useState<FormTouched>({});
 
@@ -61,11 +64,34 @@ export const useFormState = ({
   // Merge internal and external errors
   const errors = useMemo(
     () => ({
-      ...internalErrors,
+      ...validationErrors,
+      ...manualErrors,
       ...externalErrors,
     }),
-    [internalErrors, externalErrors],
+    [validationErrors, manualErrors, externalErrors],
   );
+
+  const getErrors = useCallback((): FormErrors => ({
+    ...validationErrorsRef.current, ...manualErrorsRef.current, ...externalErrors,
+  }), [externalErrors]);
+
+  const getBlockingErrors = useCallback((): FormErrors => ({
+    ...manualErrorsRef.current, ...externalErrors,
+  }), [externalErrors]);
+  const getValidationErrors = useCallback((): FormErrors => ({ ...validationErrorsRef.current }), []);
+
+  const setValidationErrors = useCallback((next: FormErrors) => {
+    validationErrorsRef.current = { ...next };
+    setValidationErrorsState({ ...next });
+  }, []);
+
+  const setValidationFieldError = useCallback((fieldName: string, message?: string) => {
+    const next = { ...validationErrorsRef.current };
+    if (message) next[fieldName] = message;
+    else delete next[fieldName];
+    validationErrorsRef.current = next;
+    setValidationErrorsState(next);
+  }, []);
 
   // Get all form values
   const getValues = useCallback((): FormValues => {
@@ -90,9 +116,9 @@ export const useFormState = ({
         ...nextValues,
       });
 
-      if (!isControlled) {
-        valuesRef.current = normalizedValues;
+      valuesRef.current = normalizedValues;
 
+      if (!isControlled) {
         setInternalValues(normalizedValues);
       }
 
@@ -113,6 +139,13 @@ export const useFormState = ({
         return;
       }
 
+      if (Object.prototype.hasOwnProperty.call(manualErrorsRef.current, fieldName)) {
+        const next = { ...manualErrorsRef.current };
+        delete next[fieldName];
+        manualErrorsRef.current = next;
+        setManualErrors(next);
+      }
+
       commitValues({
         ...valuesRef.current,
         [fieldName]: value,
@@ -131,7 +164,7 @@ export const useFormState = ({
 
   // Set or remove an individual field error
   const setError = useCallback((fieldName: string, message: string) => {
-    setInternalErrors((current) => {
+    setManualErrors((current) => {
       const next = {
         ...current,
         [fieldName]: message,
@@ -141,13 +174,28 @@ export const useFormState = ({
         delete next[fieldName];
       }
 
+      manualErrorsRef.current = next;
       return next;
     });
   }, []);
 
+  const clearError = useCallback((fieldName: string) => {
+    const manual = { ...manualErrorsRef.current };
+    const validation = { ...validationErrorsRef.current };
+    delete manual[fieldName];
+    delete validation[fieldName];
+    manualErrorsRef.current = manual;
+    validationErrorsRef.current = validation;
+    setManualErrors(manual);
+    setValidationErrorsState(validation);
+  }, []);
+
   // Clear all internal errors
   const clearErrors = useCallback(() => {
-    setInternalErrors({});
+    manualErrorsRef.current = {};
+    validationErrorsRef.current = {};
+    setManualErrors({});
+    setValidationErrorsState({});
   }, []);
 
   // Update field touched state
@@ -164,7 +212,10 @@ export const useFormState = ({
 
     commitValues(nextValues);
 
-    setInternalErrors({});
+    manualErrorsRef.current = {};
+    validationErrorsRef.current = {};
+    setManualErrors({});
+    setValidationErrorsState({});
 
     setTouchedState({});
 
@@ -175,6 +226,8 @@ export const useFormState = ({
     // State
     values,
     errors,
+    manualErrors,
+    validationErrors,
     touched,
 
     // Value methods
@@ -185,7 +238,13 @@ export const useFormState = ({
 
     // Error methods
     setError,
+    clearError,
     clearErrors,
+    getErrors,
+    getBlockingErrors,
+    getValidationErrors,
+    setValidationErrors,
+    setValidationFieldError,
 
     // Field interaction methods
     setTouched,
