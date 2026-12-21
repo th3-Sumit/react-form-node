@@ -36,6 +36,8 @@ export type NodeUpdate = Partial<
   fieldName?: string;
   defaultValue?: import("../../types").JsonValue;
   validation?: import("../../types").ValidationRule[];
+  calculation?: import("../../types").CalculationConfig;
+  dataSource?: import("../../types").FieldDataSource;
 };
 
 export type EngineErrorCode =

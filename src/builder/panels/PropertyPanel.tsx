@@ -64,7 +64,11 @@ const propertyTabs = [
 export const PropertyPanel = () => {
   const [tab, setTab] = useState<PropertyTab>("general");
 
-  const { selectedNode, state, registry, lastError } = useBuilder();
+  const { selectedNode, state, registry, lastError, config } = useBuilder();
+  const visibleTabs = propertyTabs.filter((item) => item.value === "conditions"
+    ? config?.features?.conditions !== false : item.value === "actions"
+      ? config?.features?.actions !== false : true);
+  const activeTab = visibleTabs.some((item) => item.value === tab) ? tab : "general";
 
   // Empty selection state
   if (!selectedNode) {
@@ -118,9 +122,9 @@ export const PropertyPanel = () => {
           rfn:rounded-editor
         "
       >
-        {propertyTabs.map((item) => {
+        {visibleTabs.map((item) => {
           const TabIcon = item.icon;
-          const isActive = tab === item.value;
+          const isActive = activeTab === item.value;
 
           return (
             <Button
@@ -145,8 +149,8 @@ export const PropertyPanel = () => {
       </div>
 
       {/* General properties */}
-      {tab === "general" && state.responsiveScope === "device" && <ResponsiveNodeProperties node={selectedNode} tab="general" />}
-      {tab === "general" && state.responsiveScope === "base" && (
+      {activeTab === "general" && state.responsiveScope === "device" && <ResponsiveNodeProperties node={selectedNode} tab="general" />}
+      {activeTab === "general" && state.responsiveScope === "base" && (
         <GeneralProperties
           key={selectedNode.id}
           node={selectedNode}
@@ -154,18 +158,18 @@ export const PropertyPanel = () => {
       )}
 
       {/* Style properties */}
-      {tab === "style" && state.responsiveScope === "device" && <ResponsiveNodeProperties node={selectedNode} tab="style" />}
-      {tab === "style" && state.responsiveScope === "base" && (
+      {activeTab === "style" && state.responsiveScope === "device" && <ResponsiveNodeProperties node={selectedNode} tab="style" />}
+      {activeTab === "style" && state.responsiveScope === "base" && (
         <StyleProperties key={selectedNode.id} />
       )}
-      {tab === "validation" && (selectedNode.category === "field"
+      {activeTab === "validation" && (selectedNode.category === "field"
         ? <ValidationProperties node={selectedNode} />
         : <p className="rfn:text-xs">Validation applies to fields.</p>)}
-      {tab === "conditions" && <ConditionProperties node={selectedNode} />}
-      {tab === "actions" && <ActionProperties node={selectedNode} />}
+      {activeTab === "conditions" && <ConditionProperties node={selectedNode} />}
+      {activeTab === "actions" && <ActionProperties node={selectedNode} />}
 
       {/* Component schema */}
-      {tab === "schema" && (
+      {activeTab === "schema" && (
         <pre
           className="
             rfn:m-0

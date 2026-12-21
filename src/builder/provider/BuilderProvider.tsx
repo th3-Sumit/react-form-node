@@ -47,6 +47,8 @@ import {
   findNodeLocation,
 } from "../../core/engine";
 import { validateDrop } from "../drag-drop/validateDrop";
+import { convertFormMode } from "../../core/steps";
+import { isComponentAvailable } from "../config";
 
 import {
   createDefaultRegistry,
@@ -68,11 +70,18 @@ interface BuilderProviderProps extends FormBuilderProps {
 export const BuilderProvider = ({
   initialSchema,
   registry: customRegistry,
+  propertyControls: customPropertyControls,
+  extensions,
+  config,
+  slots,
   customValidators = [],
   validators,
   actionRegistry,
   actionCatalog = [],
   previewActions,
+  googleMapsApiKey,
+  dataSourceCatalog = [],
+  previewDataSources,
   historyLimit = 50,
   onChange,
   onSave,
@@ -91,7 +100,16 @@ export const BuilderProvider = ({
     createDefaultRegistry,
   );
 
-  const registry = customRegistry ?? defaultRegistry;
+  if (extensions && customRegistry) throw new Error("Pass either extensions or registry to FormBuilder, not both.");
+  if (extensions && customPropertyControls) throw new Error("Pass either extensions or propertyControls to FormBuilder, not both.");
+  if (extensions && actionRegistry) throw new Error("Pass either extensions or actionRegistry to FormBuilder, not both.");
+  if (extensions && (dataSourceCatalog.length || previewDataSources))
+    throw new Error("Pass data sources through extensions or direct builder props, not both.");
+  const registry = customRegistry ?? extensions?.components ?? defaultRegistry;
+  const propertyControls = customPropertyControls ?? extensions?.propertyControls;
+  const resolvedActionRegistry = actionRegistry ?? extensions?.actions;
+  const resolvedDataSourceCatalog = [...(extensions?.dataSourceCatalog ?? []), ...dataSourceCatalog];
+  const resolvedPreviewDataSources = { ...extensions?.dataSources, ...previewDataSources };
 
   // Saving state
   const [isSaving, setIsSaving] = useState(false);
@@ -140,6 +158,7 @@ export const BuilderProvider = ({
   // Commit schema changes to history
   const commitSchema = useCallback(
     (schema: FormSchema) => {
+      if (config?.readOnly) { reportError(new Error("Builder is read only.")); return; }
       setLastError(null);
       dispatch({
         type: "SET_SCHEMA",
@@ -149,18 +168,19 @@ export const BuilderProvider = ({
         },
       });
     },
-    [historyLimit],
+    [historyLimit, config?.readOnly, reportError],
   );
 
   // Update global form settings
   const updateForm = useCallback(
     (updates: FormSchemaUpdate) => {
       try {
+        const baseSchema = updates.settings?.mode && updates.settings.mode !== state.schema.settings.mode
+          ? convertFormMode(state.schema, updates.settings.mode) : state.schema;
         const nextSchema = updateFormSchema(
-          state.schema,
+          baseSchema,
           updates,
         );
-
         commitSchema(nextSchema);
       } catch (error) {
         reportError(error);
@@ -175,9 +195,17 @@ export const BuilderProvider = ({
     destination: NodeDestination = {},
   ) => {
     try {
-      const parentId = destination.parentId ?? null;
+      if (!isComponentAvailable(type, config)) throw new Error(`Component "${type}" is unavailable for new insertion.`);
+      const selectedPath = state.selectedNodeId ? findNodeLocation(state.schema, state.selectedNodeId)?.path : undefined;
+      const selectedStepId = state.schema.nodes.find((node) => node.type === "step" &&
+        selectedPath?.includes(node.id))?.id ?? state.schema.nodes.find((node) => node.type === "step")?.id;
+      const placement = type === "step" && state.schema.settings.mode === "multiStep"
+        ? { parentId: null, index: state.schema.nodes.length }
+        : state.schema.settings.mode === "multiStep" && destination.parentId === undefined && selectedStepId
+          ? { ...destination, parentId: selectedStepId } : destination;
+      const parentId = placement.parentId ?? null;
       const parent = parentId ? findNode(state.schema, parentId) : null;
-      const index = destination.index ?? (parent?.children?.length ?? state.schema.nodes.length);
+      const index = placement.index ?? (parent?.children?.length ?? state.schema.nodes.length);
       const validation = validateDrop(state.schema, registry,
         { kind: "palette", componentType: type }, { kind: "insertion", parentId, index });
       if (!validation.allowed) throw new Error(validation.reason ?? "Cannot add component.");
@@ -189,7 +217,7 @@ export const BuilderProvider = ({
       const schema = addNode(
         state.schema,
         node,
-        destination,
+        placement,
         registry,
       );
 
@@ -229,12 +257,18 @@ export const BuilderProvider = ({
   // Remove component
   const removeComponent = (nodeId: NodeId) => {
     try {
+      if (state.schema.settings.mode === "multiStep" &&
+        state.schema.nodes.some((node) => node.id === nodeId && node.type === "step") &&
+        state.schema.nodes.filter((node) => node.type === "step").length <= 1)
+        throw new Error("A multi-step form needs at least one step.");
       const schema = removeNode(
         state.schema,
         nodeId,
       );
-
-      commitSchema(schema);
+      const next = schema.settings.multiStep?.initialStepId === nodeId
+        ? { ...schema, settings: { ...schema.settings, multiStep: { ...schema.settings.multiStep, initialStepId: undefined } } }
+        : schema;
+      commitSchema(next);
     } catch (error) {
       reportError(error);
     }
@@ -315,16 +349,18 @@ export const BuilderProvider = ({
   const setResponsiveScope = (scope: ResponsiveEditScope) =>
     dispatch({ type: "SET_RESPONSIVE_SCOPE", payload: scope });
   const updateResponsiveNode = (nodeId: NodeId, device: DeviceType, patch: ResponsiveOverride) => {
+    if (config?.readOnly) return;
     try { dispatch({ type: "UPDATE_RESPONSIVE_NODE", payload: { nodeId, device, patch, historyLimit } }); }
     catch (error) { reportError(error); }
   };
   const removeResponsiveNode = (nodeId: NodeId, device: DeviceType, target: ResponsiveNodeTarget) =>
-    dispatch({ type: "REMOVE_RESPONSIVE_NODE", payload: { nodeId, device, target, historyLimit } });
+    !config?.readOnly && dispatch({ type: "REMOVE_RESPONSIVE_NODE", payload: { nodeId, device, target, historyLimit } });
   const updateResponsiveForm = (device: DeviceType, patch: ResponsiveFormOverride) =>
-    dispatch({ type: "UPDATE_RESPONSIVE_FORM", payload: { device, patch, historyLimit } });
+    !config?.readOnly && dispatch({ type: "UPDATE_RESPONSIVE_FORM", payload: { device, patch, historyLimit } });
   const removeResponsiveForm = (device: DeviceType, target: ResponsiveFormTarget) =>
-    dispatch({ type: "REMOVE_RESPONSIVE_FORM", payload: { device, target, historyLimit } });
+    !config?.readOnly && dispatch({ type: "REMOVE_RESPONSIVE_FORM", payload: { device, target, historyLimit } });
   const updateBreakpoints = (breakpoints: Partial<{ tablet: number; desktop: number }>) => {
+    if (config?.readOnly) return;
     try { dispatch({ type: "UPDATE_BREAKPOINTS", payload: { breakpoints, historyLimit } }); }
     catch (error) { reportError(error); }
   };
@@ -339,6 +375,7 @@ export const BuilderProvider = ({
 
   // Undo
   const undo = () => {
+    if (config?.readOnly) return;
     dispatch({
       type: "UNDO",
     });
@@ -346,6 +383,7 @@ export const BuilderProvider = ({
 
   // Redo
   const redo = () => {
+    if (config?.readOnly) return;
     dispatch({
       type: "REDO",
     });
@@ -353,6 +391,7 @@ export const BuilderProvider = ({
 
   // Reset builder
   const reset = (schema?: FormSchema) => {
+    if (config?.readOnly) return;
     dispatch({
       type: "RESET",
       payload: schema,
@@ -383,6 +422,7 @@ export const BuilderProvider = ({
   };
 
   const importSchema = (json: string): string | null => {
+    if (config?.readOnly) return "Builder is read only.";
     try {
       const schema = parseFormSchemaJson(json);
       commitSchema(schema);
@@ -399,11 +439,21 @@ export const BuilderProvider = ({
       value={{
         state,
         registry,
+        config,
+        slots,
+        propertyControls,
+        conditionOperators: extensions?.conditionOperators,
+        calculationFunctions: extensions?.calculationFunctions,
         customValidators,
         validators,
-        actionRegistry,
+        validationRegistry: extensions?.validators,
+        extensions,
+        actionRegistry: resolvedActionRegistry,
         actionCatalog,
         previewActions,
+        googleMapsApiKey,
+        dataSourceCatalog: resolvedDataSourceCatalog,
+        previewDataSources: resolvedPreviewDataSources,
         selectedNode,
 
         canUndo: state.history.past.length > 0,

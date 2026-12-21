@@ -12,6 +12,10 @@ export {
   useFormContext,
 } from "./hooks/useFormContext";
 
+export { FormRoot, FormElement } from "./FormRoot";
+export { useField, useFormRuntime, useFormValues, useFormErrors,
+  useFormNavigation, useNodeState } from "./headlessHooks";
+
 export type {
   FormRendererProps,
   FormRendererRef,
@@ -19,4 +23,5 @@ export type {
   FormErrors,
   FormTouched,
   FormEventContext,
+  RendererSlots,
 } from "./renderer.types";

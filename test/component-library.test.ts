@@ -12,10 +12,10 @@ import { resolveNodeStyles } from "../src/core/theme";
 describe("complete component catalogue", () => {
   const registry = createDefaultRegistry();
 
-  it("registers 41 unique, renderable components", () => {
+  it("registers 49 unique, renderable components", () => {
     const definitions = registry.getAll();
-    expect(definitions).toHaveLength(41);
-    expect(new Set(definitions.map((definition) => definition.type)).size).toBe(41);
+    expect(definitions).toHaveLength(49);
+    expect(new Set(definitions.map((definition) => definition.type)).size).toBe(49);
     for (const definition of definitions) {
       const node = createNodeFromRegistry(registry, definition.type);
       const markup = renderToStaticMarkup(createElement(definition.component, {
@@ -23,7 +23,10 @@ describe("complete component catalogue", () => {
         value: node.category === "field" ? node.defaultValue : undefined,
       }));
       expect(typeof markup).toBe("string");
-      const schema = addNode(createSchema(), node);
+      const schema = node.type === "step" ? { ...createSchema(), settings: { ...createSchema().settings, mode: "multiStep" as const }, nodes: [node] }
+        : node.type === "tabPanel" || node.type === "accordionItem"
+          ? { ...createSchema(), nodes: [{ ...createNodeFromRegistry(registry, node.type === "tabPanel" ? "tabs" : "accordion"),
+            children: [node] }] } : addNode(createSchema(), node);
       expect(validateSchema(schema).valid).toBe(true);
     }
   });
@@ -65,7 +68,7 @@ describe("complete component catalogue", () => {
   it("includes every built-in type in the standalone showcase", () => {
     expect(validateSchema(showcaseSchema).valid).toBe(true);
     const types = new Set(flattenNodes(showcaseSchema).map(({ node }) => node.type));
-    for (const definition of registry.getAll()) expect(types.has(definition.type)).toBe(true);
+    for (const definition of registry.getAll().filter((item) => !["step", "repeater", "tabPanel", "accordionItem"].includes(item.type))) expect(types.has(definition.type)).toBe(true);
     const markup = renderToStaticMarkup(createElement(FormRenderer, { schema: showcaseSchema }));
     expect(markup).toContain("Basic fields");
     expect(markup).toContain("Date Range");

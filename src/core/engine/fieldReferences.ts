@@ -1,5 +1,18 @@
-import type { AnyFormNode, ConditionGroup, FormSchema, NodeAction, NodeEvents, FormEvents } from "../../types";
+import type { AnyFormNode, CalculationExpression, ConditionGroup, FormSchema, NodeAction, NodeEvents, FormEvents } from "../../types";
 import { NodeEngineError } from "./engine.types";
+import { getCalculationDependencies } from "../calculations";
+
+export const mapCalculationReferences = (expression: CalculationExpression, oldName: string, newName: string): CalculationExpression => {
+  if (expression.type === "field") return expression.field.fieldName === oldName
+    ? { ...expression, field: { ...expression.field, fieldName: newName } } : expression;
+  if (expression.type === "aggregate") return expression.collection === oldName
+    ? { ...expression, collection: newName } : expression;
+  if (expression.type === "operation") return { ...expression,
+    operands: expression.operands.map((item) => mapCalculationReferences(item, oldName, newName)) };
+  if (expression.type === "function") return { ...expression,
+    args: expression.args.map((item) => mapCalculationReferences(item, oldName, newName)) };
+  return expression;
+};
 
 const mapGroup = (group: ConditionGroup, oldName: string, newName: string): ConditionGroup => ({
   ...group,
@@ -42,6 +55,12 @@ export const renameFieldReferences = (schema: FormSchema, oldName: string, newNa
       ...(node.children ? { children: node.children.map(map) } : {}),
     } as AnyFormNode;
     if (updated.category === "field") {
+      if (updated.dataSource?.params) updated.dataSource = { ...updated.dataSource,
+        params: Object.fromEntries(Object.entries(updated.dataSource.params).map(([key, param]) => [key,
+          param.type === "field" && param.field.fieldName === oldName
+            ? { ...param, field: { ...param.field, fieldName: newName } } : param])) };
+      if (updated.calculation) updated.calculation = { expression:
+        mapCalculationReferences(updated.calculation.expression, oldName, newName) };
       updated.validation = updated.validation?.map((rule) =>
         rule.type === "matchesField" && rule.value === oldName ? { ...rule, value: newName } : rule);
     }
@@ -67,6 +86,7 @@ export const assertNoDeletedFieldReferences = (schema: FormSchema, removedId: st
   const names = new Set<string>();
   const collect = (node: AnyFormNode) => {
     if (node.category === "field") names.add(node.fieldName);
+    if (node.type === "repeater" && node.category === "layout") names.add(String(node.props.fieldName));
     node.children?.forEach(collect);
   };
   collect(target);
@@ -76,6 +96,9 @@ export const assertNoDeletedFieldReferences = (schema: FormSchema, removedId: st
     if (node.conditions?.some((rule) => groupReferences(rule.when, names))) return true;
     if (eventsReference(node.events, names)) return true;
     if (node.category === "field" && node.validation?.some((rule) => rule.type === "matchesField" && names.has(String(rule.value)))) return true;
+    if (node.category === "field" && node.calculation && getCalculationDependencies(node.calculation.expression).some((name) => names.has(name))) return true;
+    if (node.category === "field" && node.dataSource?.params && Object.values(node.dataSource.params)
+      .some((param) => param.type === "field" && names.has(param.field.fieldName))) return true;
     return Boolean(node.children?.some(check));
   };
   if (eventsReference(schema.events, names) || schema.nodes.some(check)) throw new NodeEngineError("INVALID_UPDATE",

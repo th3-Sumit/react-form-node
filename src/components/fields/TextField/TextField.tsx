@@ -1,11 +1,13 @@
 "use client";
 
-import { useId } from "react";
+import { useContext, useId } from "react";
 import type { CSSProperties } from "react";
 
 import type {
   NodeComponentProps,
 } from "../../../core/registry/registry.types";
+import { AddressContext } from "../../layouts/Address/AddressContext";
+import { useAddressSuggestions } from "../../layouts/Address/useAddressSuggestions";
 
 export const TextField = ({
   node,
@@ -19,6 +21,8 @@ export const TextField = ({
   onEvent,
 }: NodeComponentProps) => {
   const id = useId();
+  const address = useContext(AddressContext);
+  const suggestions = useAddressSuggestions(mode === "renderer" && node.props.addressPart === "line1" && !disabled && node.props.readOnly !== true ? address : null);
 
   const isBuilder = mode === "builder";
 
@@ -80,7 +84,7 @@ export const TextField = ({
         </label>
       )}
 
-      <input
+      <div style={{ position: "relative", minWidth: 0 }}><input
         id={id}
         name={
           node.category === "field"
@@ -96,6 +100,11 @@ export const TextField = ({
         }
         placeholder={placeholder}
         autoComplete={typeof node.props.autoComplete === "string" ? node.props.autoComplete : undefined}
+        role={address && node.props.addressPart === "line1" && mode === "renderer" ? "combobox" : undefined}
+        aria-autocomplete={address && node.props.addressPart === "line1" && mode === "renderer" ? "list" : undefined}
+        aria-expanded={address && node.props.addressPart === "line1" && mode === "renderer" ? suggestions.expanded : undefined}
+        aria-controls={suggestions.expanded ? suggestions.listId : undefined}
+        aria-activedescendant={suggestions.expanded ? suggestions.activeId : undefined}
         disabled={disabled}
         readOnly={
           isBuilder ||
@@ -120,18 +129,22 @@ export const TextField = ({
           if (!isBuilder) {
             onChange?.(event.target.value);
             onEvent?.("change");
+            if (address && node.props.addressPart === "line1") suggestions.onInput(event.target.value);
           }
         }}
         onBlur={() => {
           if (!isBuilder) {
             onEvent?.("blur");
+            suggestions.onBlur();
           }
         }}
         onFocus={() => {
           if (!isBuilder) {
             onEvent?.("focus");
+            suggestions.onFocus();
           }
         }}
+        onKeyDown={suggestions.onKeyDown}
         style={{
           width: "100%",
           boxSizing: "border-box",
@@ -145,7 +158,7 @@ export const TextField = ({
           color: "#111827",
           ...styles.slots?.input,
         } as CSSProperties}
-      />
+      />{suggestions.dropdown}</div>
 
       {helpText && (
         <span

@@ -2,6 +2,7 @@ import type { AnyFormNode, FormSchema, FormValues, JsonObject, JsonValue, NodeAc
   ActionValidationScope } from "../../types";
 import type { FormValidationResult } from "../validation";
 import type { FieldOption } from "../../components/shared/fieldOptions";
+import type { StepNavigationResult } from "../../types";
 
 export type ActionExecutionStatus = "success" | "skipped" | "failed" | "cancelled" | "validation_failed" | "unsupported";
 export interface ActionResult {
@@ -58,8 +59,13 @@ export interface ActionContext {
   clearError: (fieldName: string) => void;
   setFieldOptions: (fieldName: string, options: FieldOption[]) => void;
   clearFieldOptions: (fieldName: string) => void;
+  reloadDataSource?: (fieldName: string) => void;
+  clearDataSourceOptions?: (fieldName: string) => void;
   focusField: (fieldName: string) => void;
   validate: (scope?: ActionValidationScope) => Promise<FormValidationResult>;
+  nextStep?: () => Promise<StepNavigationResult>;
+  previousStep?: () => Promise<StepNavigationResult>;
+  goToStep?: (stepId: string) => Promise<StepNavigationResult>;
 }
 export type CustomActionHandler = (context: ActionContext) => void | ActionResult | Promise<void | ActionResult>;
 export type CustomActionHandlers = Record<string, CustomActionHandler>;

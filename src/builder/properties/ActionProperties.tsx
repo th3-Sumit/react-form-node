@@ -7,7 +7,7 @@ import { useBuilder } from "../hooks/useBuilder";
 import { PropertyControl } from "./PropertyControl";
 
 const nodeEventNames: NodeEvent[] = ["click", "change", "blur", "focus", "uploadSuccess", "uploadError", "fileRemove"];
-const formEventNames: FormEvent[] = ["mount", "submit", "submitSuccess", "submitError", "reset", "stepChange"];
+const formEventNames: FormEvent[] = ["mount", "submit", "submitSuccess", "submitError", "reset", "stepLeave", "stepEnter", "stepChange"];
 const control = "rfn:w-full rfn:min-w-0 rfn:rounded-md rfn:border rfn:border-solid rfn:border-editor-border rfn:bg-editor-surface rfn:p-2 rfn:text-sm";
 const smallButton = "rfn:rounded-md rfn:border rfn:border-solid rfn:border-editor-border rfn:bg-editor-surface rfn:px-2 rfn:py-1 rfn:text-xs";
 
@@ -56,7 +56,6 @@ export const ActionProperties = ({ node }: Props) => {
         {allowed.map((name) => <option key={name} value={name}>{name}</option>)}
       </select>
     </label>
-    {event === "stepChange" && <p className="rfn:text-xs">Step navigation is unavailable until a step runtime is installed.</p>}
     {actions.map((action, index) => <div key={action.id} className="rfn:flex rfn:flex-col rfn:gap-2 rfn:rounded-md rfn:border rfn:border-solid rfn:border-editor-border rfn:p-3">
       <div className="rfn:flex rfn:items-center rfn:justify-between rfn:gap-2">
         <strong className="rfn:text-xs">{index + 1}. {action.type}</strong>
@@ -73,7 +72,7 @@ export const ActionProperties = ({ node }: Props) => {
           {actionCatalog.map((item) => <option key={item.name} value={item.name}>{item.label}</option>)}
         </select> : <input className={control} value={action.handler ?? ""} onChange={(change) => patch(index, { handler: change.target.value || "handler" })} />}
       </label>}
-      {["setValue", "clearValue", "setError", "clearError", "focusField", "setFieldOptions"].includes(action.type) && <label className="rfn:text-xs">Target field
+      {["setValue", "clearValue", "setError", "clearError", "focusField", "setFieldOptions", "reloadDataSource", "clearDataSourceOptions"].includes(action.type) && <label className="rfn:text-xs">Target field
         <select className={control} value={String(action.payload?.fieldName ?? "")} onChange={(change) => patchPayload(index, { fieldName: change.target.value })}>
           <option value="">Choose a field</option>{fieldNames.map((name) => <option key={name} value={name}>{name}</option>)}
         </select>
@@ -90,6 +89,14 @@ export const ActionProperties = ({ node }: Props) => {
       {action.type === "setError" && <label className="rfn:text-xs">Error message
         <input className={control} value={String(action.payload?.message ?? "")} onChange={(change) => patchPayload(index, { message: change.target.value })} />
       </label>}
+      {action.type === "goToStep" && <label className="rfn:text-xs">Target step
+        <select className={control} value={String(action.payload?.stepId ?? "")}
+          onChange={(change) => patchPayload(index, { stepId: change.target.value })}>
+          <option value="">Choose a step</option>
+          {state.schema.nodes.filter((item) => item.type === "step").map((item) =>
+            <option key={item.id} value={item.id}>{String(item.props.title ?? item.name ?? item.id)}</option>)}
+        </select>
+      </label>}
       {action.type === "setFieldOptions" && <PropertyControl key={`${action.id}:options`} property={{ key: "options", label: "Options", type: "options" }}
         value={action.payload?.options} onChange={(value) => patchPayload(index, { options: value })} />}
       {action.type !== "submit" && action.type !== "reset" && action.type !== "validate" && <details className="rfn:text-xs">
@@ -103,8 +110,10 @@ export const ActionProperties = ({ node }: Props) => {
       </label>
       <label className="rfn:text-xs"><input type="checkbox" checked={action.validate === true} onChange={(change) => patch(index, { validate: change.target.checked })} /> Validate first</label>
       <label className="rfn:text-xs">Validation scope
-        <select className={control} value={action.validationScope?.type ?? "form"} onChange={(change) => patch(index, { validationScope: change.target.value === "fields" ? { type: "fields", fields: fieldNames.slice(0, 1) } : { type: "form" } })}>
+        <select className={control} value={action.validationScope?.type ?? "form"} onChange={(change) => patch(index, { validationScope: change.target.value === "fields" ? { type: "fields", fields: fieldNames.slice(0, 1) } :
+          change.target.value === "currentStep" ? { type: "currentStep" } : { type: "form" } })}>
           <option value="form">Whole form</option><option value="fields">Selected fields</option>
+          {state.schema.settings.mode === "multiStep" && <option value="currentStep">Current step</option>}
         </select>
       </label>
       {action.validationScope?.type === "fields" && <label className="rfn:text-xs">Field names (comma separated)

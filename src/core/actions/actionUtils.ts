@@ -22,7 +22,7 @@ export const readTargetName = (action: NodeAction, schema: FormSchema): string |
 };
 export const validateScope = (scope: ActionValidationScope | undefined, schema: FormSchema): string | undefined => {
   if (!scope || scope.type === "form") return;
-  if (scope.type === "currentStep") return "Current-step validation is not available yet.";
+  if (scope.type === "currentStep") return schema.settings.mode === "multiStep" ? undefined : "Current-step validation requires a multi-step form.";
   if (scope.type !== "fields" || !Array.isArray(scope.fields) || !scope.fields.length ||
     scope.fields.some((field) => typeof field !== "string" || !fieldInSchema(schema, field)))
     return "Validation scope contains an unknown field.";

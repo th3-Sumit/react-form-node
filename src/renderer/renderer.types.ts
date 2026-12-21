@@ -2,6 +2,7 @@ import type {
   CSSProperties,
   ReactNode,
   RefObject,
+  ComponentType,
 } from "react";
 
 import type {
@@ -12,8 +13,14 @@ import type {
   NodeEvent,
   DeviceType,
   FormSettings,
+  StepInfo,
+  StepNavigationResult,
+  StepRuntimeState,
+  DataSourceHandlers,
 } from "../types";
 import type { FileUploadHandler } from "../adapters/upload";
+import type { ResolvedExtensions } from "../core/extensions";
+import type { ConditionOperatorRegistry } from "../core/conditions";
 import type { CustomValidatorMap, FieldValidationResult, FormValidationResult, ValidationRegistry } from "../core/validation";
 import type { ResolvedFormState } from "../core/runtime";
 import type { ActionExecutionState, ActionRegistry, ActionResult, ActionRuntimeState, ActionSequenceResult, CustomActionHandlers } from "../core/actions";
@@ -34,15 +41,29 @@ export interface FormEventContext {
   values: FormValues;
 }
 
+export interface RendererSlots {
+  validationSummary?: ComponentType<{ message: string }>;
+  stepProgress?: ComponentType<{ state: StepRuntimeState }>;
+  stepNavigation?: ComponentType<{ state: StepRuntimeState }>;
+  unknownComponent?: ComponentType<{ node: AnyFormNode }>;
+}
+
 export interface FormRendererProps {
   schema: FormSchema;
   device?: DeviceType;
 
   registry?: ComponentRegistry;
+  extensions?: ResolvedExtensions;
+  slots?: RendererSlots;
   validationRegistry?: ValidationRegistry;
   validators?: CustomValidatorMap;
   actionRegistry?: ActionRegistry;
   actions?: CustomActionHandlers;
+  googleMapsApiKey?: string;
+  dataSources?: DataSourceHandlers;
+  activeStepId?: string;
+  defaultStepId?: string;
+  onStepChange?: (stepId: string, previousStepId: string | null) => void;
   onActionStart?: (state: ActionExecutionState) => void;
   onActionComplete?: (result: ActionSequenceResult) => void;
   onActionError?: (result: ActionResult, state: ActionExecutionState) => void;
@@ -116,6 +137,13 @@ export interface FormRendererRef {
   getActionState: () => ActionRuntimeState;
   setFieldOptions: (name: string, options: FieldOption[]) => void;
   clearFieldOptions: (name: string) => void;
+  reloadDataSource: (fieldName: string) => void;
+  getSteps: () => StepInfo[];
+  getCurrentStep: () => StepInfo | null;
+  getStepState: () => StepRuntimeState;
+  nextStep: () => Promise<StepNavigationResult>;
+  previousStep: () => Promise<StepNavigationResult>;
+  goToStep: (stepId: string) => Promise<StepNavigationResult>;
 }
 
 export interface FormContextValue
@@ -125,11 +153,16 @@ export interface FormContextValue
   effectiveSettings: FormSettings;
 
   registry: ComponentRegistry;
+  conditionOperators?: ConditionOperatorRegistry;
   runtime: ResolvedFormState;
   formRootRef: RefObject<HTMLFormElement | null>;
+  setFormRoot: (element: HTMLFormElement | null) => void;
   handleFieldBlur: (fieldName: string) => void;
   handleFieldChange: (fieldName: string) => void;
   validationSummary: string | null;
+  dataSourceStatuses: Record<string, import("./hooks/useDataSources").DataSourceStatus>;
+  dataSources?: DataSourceHandlers;
+  manualFieldOptions: Record<string, FieldOption[]>;
 
   values: FormValues;
 
@@ -142,13 +175,14 @@ export interface FormContextValue
   readOnly: boolean;
 
   isSubmitting: boolean;
+  googleMapsApiKey?: string;
 
   onUpload?: FileUploadHandler;
   setUploadStatus: (nodeId: string, status: "idle" | "pending" | "error") => void;
   resetVersion: number;
   fieldOptions: Record<string, FieldOption[]>;
   actionState: ActionRuntimeState;
-  dispatchNodeEvent: (node: AnyFormNode, event: NodeEvent) => Promise<ActionSequenceResult>;
+  dispatchNodeEvent: (node: AnyFormNode, event: NodeEvent, eventData?: import("../types").JsonObject) => Promise<ActionSequenceResult>;
   isActionFocus: () => boolean;
 
   setTouched: (

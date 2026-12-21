@@ -6,9 +6,12 @@ import { createDefaultActionRegistry, executeActionSequence } from "../../core/a
 import type { ActionExecutionState, ActionRegistry, ActionResult, ActionRuntime, ActionSequenceResult, CustomActionHandlers } from "../../core/actions";
 import type { FieldOption } from "../../components/shared/fieldOptions";
 import type { FormValidationResult } from "../../core/validation";
+import type { StepNavigationResult } from "../../types";
+import type { ConditionOperatorRegistry } from "../../core/conditions";
 
 interface Options {
   schema: FormSchema;
+  conditionOperators?: ConditionOperatorRegistry;
   registry?: ActionRegistry;
   handlers?: CustomActionHandlers;
   getValues: () => FormValues;
@@ -22,6 +25,11 @@ interface Options {
   validate: (scope?: NodeAction["validationScope"]) => Promise<FormValidationResult>;
   submit: () => Promise<"success" | "validation_failed" | "failed">;
   reset: () => void;
+  nextStep?: () => Promise<StepNavigationResult>;
+  previousStep?: () => Promise<StepNavigationResult>;
+  goToStep?: (stepId: string) => Promise<StepNavigationResult>;
+  reloadDataSource?: (fieldName: string) => void;
+  clearDataSourceOptions?: (fieldName: string) => void;
   onFieldOptionsChange?: (name: string, options?: FieldOption[]) => void;
   onStart?: (state: ActionExecutionState) => void;
   onComplete?: (result: ActionSequenceResult) => void;
@@ -83,7 +91,7 @@ export const useActionRuntime = (options: Options) => {
     eventData?: Record<string, JsonValue>,
   ): Promise<ActionSequenceResult> => {
     const executionId = crypto.randomUUID();
-    const key = `${node?.id ?? "form"}:${event}`;
+    const key = `${node?.id ?? "form"}:${eventData?.itemId ?? ""}:${event}`;
     if (event === "click" && activeKeys.current.has(key)) {
       return { executionId, nodeId: node?.id, event, status: "skipped", results: [] };
     }
@@ -100,23 +108,53 @@ export const useActionRuntime = (options: Options) => {
     let result: ActionSequenceResult;
     try {
       const api = current.current;
+      const collectionName = typeof eventData?.collectionName === "string" ? eventData.collectionName : null;
+      const recordIndex = typeof eventData?.recordIndex === "number" ? eventData.recordIndex : null;
+      const walk = (items: AnyFormNode[]): AnyFormNode[] =>
+        items.flatMap((item) => [item, ...walk(item.children ?? [])]);
+      const repeater = collectionName ? walk(api.schema.nodes)
+        .find((item) => item.type === "repeater" && item.props.fieldName === collectionName) : undefined;
+      const localFields = new Set<string>();
+      const collectLocal = (items: AnyFormNode[]) => items.forEach((item) => {
+        if (item.category === "field") localFields.add(item.fieldName);
+        if (item.children) collectLocal(item.children);
+      });
+      if (repeater) collectLocal(repeater.children ?? []);
+      const scopeName = (name: string) => collectionName && recordIndex !== null && localFields.has(name)
+        ? `${collectionName}[${recordIndex}].${name}` : name;
+      const scopedValues = (): FormValues => {
+        const all = api.getValues();
+        const records = collectionName ? all[collectionName] : undefined;
+        const record = Array.isArray(records) && recordIndex !== null ? records[recordIndex] : undefined;
+        return record && typeof record === "object" && !Array.isArray(record) ? { ...all, ...record } : all;
+      };
       result = await executeActionSequence(actions, {
         executionId, event, nodeId: node?.id, schema: api.schema,
         registry: api.registry ?? defaultRegistry, signal: controller.signal,
+        conditionOperators: api.conditionOperators,
         createRuntime: (action): ActionRuntime => ({
           action, payload: action.payload ?? {}, formId: api.schema.id, nodeId: node?.id, node,
           fieldName: node?.category === "field" ? node.fieldName : undefined,
-          event, eventData, signal: controller.signal, values: api.getValues(),
-          getValues: api.getValues, getValue: api.getValue,
-          setValue: (name, value) => { if (!controller.signal.aborted) api.setValue(name, value); },
-          patchValues: (values) => { if (!controller.signal.aborted) api.patchValues(values); },
-          clearValue: (name) => { if (!controller.signal.aborted) api.clearValue(name); },
-          setError: (name, message) => { if (!controller.signal.aborted) api.setError(name, message); },
-          clearError: (name) => { if (!controller.signal.aborted) api.clearError(name); },
-          setFieldOptions: (name, value) => { if (!controller.signal.aborted) setFieldOptions(name, value); },
-          clearFieldOptions: (name) => { if (!controller.signal.aborted) clearFieldOptions(name); },
-          focusField: (name) => { if (!controller.signal.aborted) api.focusField(name); },
-          validate: api.validate, submit: api.submit, reset: () => {
+          event, eventData, signal: controller.signal, values: scopedValues(),
+          getValues: scopedValues, getValue: (name) => api.getValue(scopeName(name)),
+          setValue: (name, value) => { if (!controller.signal.aborted) api.setValue(scopeName(name), value); },
+          patchValues: (values) => { if (!controller.signal.aborted) for (const [name, value] of Object.entries(values)) {
+            if (value !== undefined) api.setValue(scopeName(name), value);
+          } },
+          clearValue: (name) => { if (!controller.signal.aborted) api.clearValue(scopeName(name)); },
+          setError: (name, message) => { if (!controller.signal.aborted) api.setError(scopeName(name), message); },
+          clearError: (name) => { if (!controller.signal.aborted) api.clearError(scopeName(name)); },
+          setFieldOptions: (name, value) => { if (!controller.signal.aborted) setFieldOptions(scopeName(name), value); },
+          clearFieldOptions: (name) => { if (!controller.signal.aborted) clearFieldOptions(scopeName(name)); },
+          reloadDataSource: (name) => { if (!controller.signal.aborted) api.reloadDataSource?.(name); },
+          clearDataSourceOptions: (name) => { if (!controller.signal.aborted) api.clearDataSourceOptions?.(name); },
+          focusField: (name) => { if (!controller.signal.aborted) api.focusField(scopeName(name)); },
+          validate: (scope) => api.validate(scope?.type === "fields" ? {
+            type: "fields", fields: scope.fields.map(scopeName) } : scope),
+          nextStep: ["stepLeave", "stepEnter", "stepChange"].includes(event) ? undefined : api.nextStep,
+          previousStep: ["stepLeave", "stepEnter", "stepChange"].includes(event) ? undefined : api.previousStep,
+          goToStep: ["stepLeave", "stepEnter", "stepChange"].includes(event) ? undefined : api.goToStep,
+          submit: api.submit, reset: () => {
             controllers.current.forEach((activeController, id) => { if (id !== executionId) activeController.abort(); });
             api.reset();
           },
@@ -155,15 +193,17 @@ export const useActionRuntime = (options: Options) => {
     return result;
   }, [defaultRegistry, setFieldOptions, clearFieldOptions]);
 
-  const dispatchNodeEvent = useCallback((node: AnyFormNode, event: NodeEvent) => {
+  const dispatchNodeEvent = useCallback((node: AnyFormNode, event: NodeEvent,
+    eventData?: Record<string, JsonValue>) => {
     let actions = node.events?.[event] ?? [];
     if (node.type === "button" && event === "click" && actions.length === 0) {
       const buttonType = node.props.buttonType;
       if (buttonType === "submit" || buttonType === "reset") actions = [{ id: `${node.id}:legacy:${buttonType}`, type: buttonType }];
     }
-    return executeActions(actions, event, node);
+    return executeActions(actions, event, node, eventData);
   }, [executeActions]);
-  const dispatchFormEvent = useCallback((event: FormEvent) => executeActions(current.current.schema.events?.[event] ?? [], event), [executeActions]);
+  const dispatchFormEvent = useCallback((event: FormEvent, eventData?: Record<string, JsonValue>) =>
+    executeActions(current.current.schema.events?.[event] ?? [], event, undefined, eventData), [executeActions]);
 
   return { executeActions, dispatchNodeEvent, dispatchFormEvent, cancelActions, active, recent,
     fieldOptions, setFieldOptions, clearFieldOptions, resetOptions };

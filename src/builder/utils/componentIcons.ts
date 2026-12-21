@@ -37,6 +37,7 @@ import {
   Star,
   PenLine,
   Info,
+  MapPin,
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
@@ -68,6 +69,7 @@ const componentIcons: Record<string, LucideIcon> = {
   range: SlidersHorizontal,
   color: Palette,
   signature: PenLine,
+  address: MapPin,
   hidden: EyeOff,
   otp: KeyRound,
 
@@ -102,7 +104,7 @@ const iconNames: Record<string, LucideIcon> = {
   phone: Phone, link: Link, search: Search, "list-checks": ListChecks,
   "calendar-clock": CalendarClock, "calendar-range": CalendarRange,
   "sliders-horizontal": SlidersHorizontal, palette: Palette, "eye-off": EyeOff,
-  "key-round": KeyRound, star: Star, "pen-line": PenLine, info: Info,
+  "key-round": KeyRound, star: Star, "pen-line": PenLine, info: Info, "map-pin": MapPin,
 };
 
 export const getComponentIcon = (type: string, icon?: string): LucideIcon => {

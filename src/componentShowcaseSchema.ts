@@ -18,7 +18,8 @@ let schema = createSchema({ name: "Component Showcase", settings: { theme: { pri
 for (const { group, title } of groups) {
   const section = createNodeFromRegistry(registry, "section", { props: { title } });
   schema = addNode(schema, section);
-  for (const definition of registry.getAll().filter((item) => item.group === group && item.type !== "section")) {
+  for (const definition of registry.getAll().filter((item) => item.group === group &&
+    !["section", "step", "repeater", "tabPanel", "accordionItem"].includes(item.type))) {
     const node = createNodeFromRegistry(registry, definition.type);
     schema = addNode(schema, node, { parentId: section.id });
     if (node.type === "buttonGroup") {

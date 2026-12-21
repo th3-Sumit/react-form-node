@@ -1,10 +1,6 @@
 "use client";
 
-import { useState } from "react";
-
 import { Eye } from "lucide-react";
-
-import type { FormValues } from "../../types";
 
 import { FormRenderer } from "../../renderer";
 
@@ -14,13 +10,7 @@ import { getDeviceWidth } from "../utils/getDeviceWidth";
 import { FittedDeviceFrame } from "../ui/FittedDeviceFrame";
 
 export const Preview = () => {
-  const { state, registry, validators, actionRegistry, previewActions } = useBuilder();
-  const [actionLog, setActionLog] = useState<string[]>([]);
-
-  const [submittedValues, setSubmittedValues] = useState<FormValues | null>(
-    null,
-  );
-
+  const { state, registry, validators, actionRegistry, previewActions, googleMapsApiKey, previewDataSources, extensions } = useBuilder();
   return (
     <main
       className="
@@ -57,51 +47,15 @@ export const Preview = () => {
         <FormRenderer
           schema={state.schema}
           device={state.device}
-          registry={registry}
+          registry={extensions ? undefined : registry}
           validators={validators}
-          actionRegistry={actionRegistry}
+          extensions={extensions}
+          actionRegistry={extensions ? undefined : actionRegistry}
           actions={previewActions}
-          onActionComplete={(result) => setActionLog((current) => [`${result.event}: ${result.status}${result.failedActionId ? ` (${result.failedActionId})` : ""}`, ...current].slice(0, 10))}
-          onSubmit={(values) => {
-            setSubmittedValues(values);
-          }}
-          onReset={() => {
-            setSubmittedValues(null);
-          }}
+          googleMapsApiKey={googleMapsApiKey}
+          dataSources={previewDataSources}
         />
       </FittedDeviceFrame>
-      <div className="rfn:w-full rfn:max-w-3xl rfn:mt-4 rfn:text-xs" aria-live="polite">
-        <strong>Action log</strong>
-        {actionLog.length === 0 ? <p>No actions run yet.</p> : <ol>{actionLog.map((item, index) => <li key={`${index}:${item}`}>{item}</li>)}</ol>}
-      </div>
-
-      {submittedValues && (
-        <div
-          className="
-            rfn:w-full
-            rfn:max-w-3xl
-            rfn:mt-5
-            rfn:p-4
-            rfn:bg-editor-surface
-            rfn:rounded-editor
-            rfn:border
-            rfn:border-solid
-            rfn:border-editor-border
-          "
-        >
-          <strong>Preview submission data</strong>
-
-          <pre
-            className="
-              rfn:text-xs
-              rfn:whitespace-pre-wrap
-              rfn:break-all
-            "
-          >
-            {JSON.stringify(submittedValues, null, 2)}
-          </pre>
-        </div>
-      )}
     </main>
   );
 };

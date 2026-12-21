@@ -12,6 +12,8 @@ export type BuiltInActionType =
   | "clearError"
   | "focusField"
   | "setFieldOptions"
+  | "reloadDataSource"
+  | "clearDataSourceOptions"
   | "nextStep"
   | "previousStep"
   | "goToStep"
@@ -40,7 +42,7 @@ export interface NodeAction {
 
 export type NodeEvent = "click" | "change" | "blur" | "focus" | "uploadSuccess" | "uploadError" | "fileRemove";
 
-export type FormEvent = "mount" | "submit" | "submitSuccess" | "submitError" | "reset" | "stepChange";
+export type FormEvent = "mount" | "submit" | "submitSuccess" | "submitError" | "reset" | "stepLeave" | "stepEnter" | "stepChange";
 
 export type NodeEvents = Partial<Record<NodeEvent, NodeAction[]>>;
 export type FormEvents = Partial<Record<FormEvent, NodeAction[]>>;

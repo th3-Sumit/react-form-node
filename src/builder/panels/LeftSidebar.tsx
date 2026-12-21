@@ -9,6 +9,7 @@ import {
 
 import { ComponentPanel } from "./ComponentPanel";
 import { LayerPanel } from "./LayerPanel";
+import { useBuilder } from "../hooks/useBuilder";
 
 type SidebarTab = "components" | "layers";
 
@@ -26,8 +27,13 @@ const tabs = [
 ] as const;
 
 export const LeftSidebar = () => {
+  const { state, config, slots } = useBuilder();
   const [activeTab, setActiveTab] =
     useState<SidebarTab>("components");
+  const visibleTabs = tabs.filter((tab) => tab.value === "components"
+    ? config?.panels?.showComponents !== false : config?.panels?.showLayers !== false);
+  const currentTab = visibleTabs.some((tab) => tab.value === activeTab) ? activeTab : visibleTabs[0]?.value;
+  const ComponentSlot = slots?.componentPanel;
 
   return (
     <aside
@@ -49,11 +55,11 @@ export const LeftSidebar = () => {
           rfn:border-editor-border
         "
       >
-        {tabs.map((tab) => {
+        {visibleTabs.map((tab) => {
           const Icon = tab.icon;
 
           const isActive =
-            activeTab === tab.value;
+            currentTab === tab.value;
 
           return (
             <button
@@ -91,8 +97,8 @@ export const LeftSidebar = () => {
       </div>
 
       <div className="rfn:flex-1 rfn:min-h-0 rfn:overflow-auto">
-        {activeTab === "components" ? (
-          <ComponentPanel />
+        {currentTab === "components" ? (
+          ComponentSlot ? <ComponentSlot schema={state.schema} selectedNodeId={state.selectedNodeId} /> : <ComponentPanel />
         ) : (
           <LayerPanel />
         )}

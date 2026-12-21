@@ -5,6 +5,7 @@ import type { NodeStyle } from "./style.types";
 import type { Breakpoints, ResponsiveFormConfig } from "./responsive.types";
 import type { ValidationMode } from "./validation.types";
 import type { FormEvents } from "./action.types";
+import type { MultiStepSettings } from "./step.types";
 
 export interface FormTheme {
   primaryColor?: string;
@@ -19,6 +20,7 @@ export interface FormTheme {
 
 export interface FormSettings {
   mode: "single" | "multiStep";
+  multiStep?: MultiStepSettings;
 
   validationMode: ValidationMode;
 

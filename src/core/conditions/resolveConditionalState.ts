@@ -2,10 +2,13 @@ import type { AnyFormNode, FormValues } from "../../types";
 import type { FieldNode } from "../../types";
 import type { ConditionalState } from "./condition.types";
 import { evaluateConditionGroup } from "./evaluateCondition";
+import type { ConditionOperatorRegistry } from "./conditionRegistry";
 
-export const resolveConditionalState = (node: AnyFormNode, values: Readonly<FormValues>, fields: ReadonlyMap<string, FieldNode>): ConditionalState => {
+export const resolveConditionalState = (node: AnyFormNode, values: Readonly<FormValues>, fields: ReadonlyMap<string, FieldNode>,
+  operators?: ConditionOperatorRegistry): ConditionalState => {
   const rules = (node.conditions ?? []).filter((rule) => rule.enabled !== false);
-  const results = rules.map((rule) => ({ rule, result: evaluateConditionGroup(rule.when, values, fields) }));
+  const results = rules.map((rule) => ({ rule, result: evaluateConditionGroup(rule.when, values, fields,
+    "group", 0, { count: 0 }, new WeakSet<object>(), operators) }));
   const matched = results.filter(({ result }) => result.matches).map(({ rule }) => rule);
   const showRules = rules.filter((rule) => rule.effect === "show");
   const enableRules = rules.filter((rule) => rule.effect === "enable");

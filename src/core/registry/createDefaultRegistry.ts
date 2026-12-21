@@ -19,6 +19,9 @@ import { checkboxGroupFieldDefinition } from "../../components/fields/CheckboxGr
 import { radioFieldDefinition } from "../../components/fields/RadioField";
 import { switchFieldDefinition } from "../../components/fields/SwitchField";
 import { containerDefinition } from "../../components/layouts/Container";
+import { addressDefinition } from "../../components/layouts/Address";
+import { stepDefinition } from "../../components/layouts/Step";
+import { repeaterDefinition } from "../../components/layouts/Repeater";
 import { flexDefinition } from "../../components/layouts/Flex";
 import { dividerDefinition } from "../../components/content/Divider";
 import { spacerDefinition } from "../../components/content/Spacer";
@@ -33,6 +36,9 @@ import { ratingFieldDefinition } from "../../components/fields/RatingField";
 import { fileFieldDefinition } from "../../components/fields/FileField";
 import { imageUploadFieldDefinition } from "../../components/fields/ImageUploadField";
 import { signatureFieldDefinition } from "../../components/fields/SignatureField";
+import { calculatedFieldDefinition } from "../../components/fields/CalculatedField";
+import { tabsDefinition, tabPanelDefinition } from "../../components/layouts/Tabs";
+import { accordionDefinition, accordionItemDefinition } from "../../components/layouts/Accordion";
 
 import {
   textFieldDefinition,
@@ -86,6 +92,9 @@ export const createDefaultRegistry = () => {
     radioFieldDefinition,
     switchFieldDefinition,
     containerDefinition,
+    addressDefinition,
+    stepDefinition,
+    repeaterDefinition,
     flexDefinition,
     dividerDefinition,
     spacerDefinition,
@@ -100,6 +109,11 @@ export const createDefaultRegistry = () => {
     fileFieldDefinition,
     imageUploadFieldDefinition,
     signatureFieldDefinition,
+    calculatedFieldDefinition,
+    tabsDefinition,
+    tabPanelDefinition,
+    accordionDefinition,
+    accordionItemDefinition,
     sectionDefinition,
     gridDefinition,
     headingDefinition,

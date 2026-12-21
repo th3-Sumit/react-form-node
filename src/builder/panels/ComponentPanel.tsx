@@ -22,6 +22,8 @@ import {
 import {
   validateDrop,
 } from "../drag-drop/validateDrop";
+import { findNodeLocation } from "../../core/engine";
+import { isComponentAvailable } from "../config";
 
 const categories: {
   label: string;
@@ -55,6 +57,7 @@ export const ComponentPanel = () => {
   const {
     state,
     registry,
+    config,
     selectedNode,
     addComponent,
   } = useBuilder();
@@ -67,11 +70,15 @@ export const ComponentPanel = () => {
       : null;
 
   const handleAdd = (type: string) => {
+    const selectedPath = state.selectedNodeId ? findNodeLocation(state.schema, state.selectedNodeId)?.path : undefined;
+    const activeStep = state.schema.settings.mode === "multiStep" ? state.schema.nodes.find((node) =>
+      node.type === "step" && selectedPath?.includes(node.id)) ?? state.schema.nodes.find((node) => node.type === "step") : undefined;
+    const targetLayout = type === "step" ? null : selectedLayout ?? activeStep;
     const parentId =
-      selectedLayout?.id ?? null;
+      targetLayout?.id ?? null;
 
-    const index = selectedLayout
-      ? selectedLayout.children.length
+    const index = targetLayout
+      ? targetLayout.children?.length ?? 0
       : state.schema.nodes.length;
 
     const validation = validateDrop(
@@ -105,7 +112,8 @@ export const ComponentPanel = () => {
     });
   };
 
-  const hasResults = registry.getAll().some((component) => matchesSearch(component, query));
+  const hasResults = registry.getAll().some((component) => isComponentAvailable(component.type, config) &&
+    matchesSearch(component, query));
 
   return (
     <Panel
@@ -141,7 +149,8 @@ export const ComponentPanel = () => {
       <div className="rfn:mt-5 rfn:space-y-5">
         {categories.map((category) => {
           const components = registry.getAll()
-            .filter((component) => componentGroup(component) === category.value && matchesSearch(component, query))
+            .filter((component) => isComponentAvailable(component.type, config) &&
+              componentGroup(component) === category.value && matchesSearch(component, query))
             .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.label.localeCompare(b.label));
 
           if (!components.length) {

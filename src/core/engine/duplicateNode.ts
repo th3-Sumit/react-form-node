@@ -17,6 +17,7 @@ import { generateId } from "../../generateId";
 import { findNodeLocation } from "./findNode";
 import { flattenNodes } from "./flattenNodes";
 import { addNode } from "./addNode";
+import { mapCalculationReferences } from "./fieldReferences";
 
 export interface DuplicateNodeResult {
   schema: FormSchema;
@@ -46,6 +47,9 @@ export const duplicateNode = (
   flattenNodes(schema).forEach(({ node }) => {
     if (node.category === "field") {
       existingFieldNames.add(node.fieldName);
+    }
+    if (node.type === "repeater" && node.category === "layout") {
+      existingFieldNames.add(String(node.props.fieldName ?? "items"));
     }
   });
 
@@ -77,6 +81,10 @@ export const duplicateNode = (
         node.fieldName,
         generateFieldName(node.fieldName)
       );
+    }
+    if (node.type === "repeater" && node.category === "layout") {
+      const name = String(node.props.fieldName ?? "items");
+      fieldNameMap.set(name, generateFieldName(name));
     }
 
     node.children?.forEach(collectFields);
@@ -132,6 +140,19 @@ export const duplicateNode = (
           })
         );
       }
+      if (node.calculation) {
+        let expression = node.calculation.expression;
+        for (const [oldName, newName] of fieldNameMap) expression = mapCalculationReferences(expression, oldName, newName);
+        node.calculation = { expression };
+      }
+      if (node.dataSource?.params) node.dataSource = { ...node.dataSource,
+        params: Object.fromEntries(Object.entries(node.dataSource.params).map(([key, param]) => [key,
+          param.type === "field" ? { ...param, field: { ...param.field,
+            fieldName: fieldNameMap.get(param.field.fieldName) ?? param.field.fieldName } } : param])) };
+    }
+    if (node.type === "repeater" && node.category === "layout") {
+      const name = String(node.props.fieldName ?? "items");
+      node.props.fieldName = fieldNameMap.get(name) ?? name;
     }
 
     if (node.conditions) {

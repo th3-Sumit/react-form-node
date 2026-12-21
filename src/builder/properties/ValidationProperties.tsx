@@ -6,15 +6,16 @@ import { createDefaultValidationRegistry } from "../../core/validation";
 import { generateId } from "../../generateId";
 import { useBuilder } from "../hooks/useBuilder";
 
-const validationRegistry = createDefaultValidationRegistry();
+const defaultValidationRegistry = createDefaultValidationRegistry();
 const control = "rfn:w-full rfn:min-w-0 rfn:rounded-editor rfn:border rfn:border-solid rfn:border-editor-border rfn:bg-editor-surface rfn:p-2 rfn:text-sm";
 
 export const ValidationProperties = ({ node }: { node: FieldNode }) => {
-  const { state, registry, customValidators, updateComponent } = useBuilder();
+  const { state, registry, customValidators, validationRegistry: customValidationRegistry, updateComponent } = useBuilder();
+  const validationRegistry = customValidationRegistry ?? defaultValidationRegistry;
   const locked = Boolean(node.locked);
   const rules = node.validation ?? [];
   const supported = registry.get(node.type)?.supportedValidation ?? [];
-  const available = validationRegistry.getAll().filter((item) => supported.includes(item.type) &&
+  const available = validationRegistry.getAll().filter((item) => (supported.includes(item.type) || Boolean(customValidationRegistry && !defaultValidationRegistry.get(item.type))) &&
     (item.type !== "custom" || customValidators.some((custom) => !custom.supportedFieldTypes || custom.supportedFieldTypes.includes(node.type))));
   const fields = flattenNodes(state.schema).map(({ node: candidate }) => candidate)
     .filter((candidate): candidate is FieldNode => candidate.category === "field" && candidate.id !== node.id);

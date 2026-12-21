@@ -1,8 +1,9 @@
 {
   "name": "react-form-node",
-  "private": true,
-  "version": "0.0.0",
-  "description": "A customizable, responsive and extensible React form builder and renderer.",
+  "private": false,
+  "version": "0.1.0-beta.0",
+  "description": "A powerful, extensible and responsive visual form builder and renderer for React applications.",
+  "author": "Sumit Singh",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -13,6 +14,31 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
+    "./core": {
+      "types": "./dist/types/core/index.d.ts",
+      "import": "./dist/core.js",
+      "require": "./dist/core.cjs"
+    },
+    "./builder": {
+      "types": "./dist/types/builder/index.d.ts",
+      "import": "./dist/builder.js",
+      "require": "./dist/builder.cjs"
+    },
+    "./renderer": {
+      "types": "./dist/types/renderer/index.d.ts",
+      "import": "./dist/renderer.js",
+      "require": "./dist/renderer.cjs"
+    },
+    "./headless/builder": {
+      "types": "./dist/types/headless/builder.d.ts",
+      "import": "./dist/headless/builder.js",
+      "require": "./dist/headless/builder.cjs"
+    },
+    "./headless/renderer": {
+      "types": "./dist/types/headless/renderer.d.ts",
+      "import": "./dist/headless/renderer.js",
+      "require": "./dist/headless/renderer.cjs"
+    },
     "./styles.css": "./dist/styles.css"
   },
   "sideEffects": [
@@ -20,6 +46,7 @@
   ],
   "files": [
     "dist",
+    "docs",
     "README.md",
     "LICENSE"
   ],
@@ -41,13 +68,17 @@
   "keywords": [
     "react",
     "form-builder",
-    "dynamic-form",
+    "dynamic-forms",
     "form-renderer",
     "drag-and-drop",
-    "typescript",
-    "javascript",
+    "schema-driven-forms",
+    "react-form-builder",
     "nextjs",
-    "schema-driven"
+    "typescript",
+    "low-code",
+    "no-code",
+    "conditional-logic",
+    "form-validation"
   ],
   "license": "MIT",
   "devDependencies": {
@@ -70,5 +101,17 @@
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "lucide-react": "^1.94.0"
-  }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/th3-Sumit/react-form-node.git"
+  },
+  "bugs": {
+    "url": "https://github.com/th3-Sumit/react-form-node/issues"
+  },
+  "homepage": "https://github.com/th3-Sumit/react-form-node#readme"
 }

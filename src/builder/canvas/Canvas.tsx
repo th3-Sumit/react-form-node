@@ -24,6 +24,8 @@ import {
   getDeviceWidth,
 } from "../utils/getDeviceWidth";
 import { FittedDeviceFrame } from "../ui/FittedDeviceFrame";
+import { StepManager } from "./StepManager";
+import { findNodeLocation } from "../../core/engine";
 
 const deviceIcons = {
   desktop: Monitor,
@@ -35,7 +37,10 @@ export const Canvas = () => {
   const {
     state,
     selectNode,
+    slots,
+    config,
   } = useBuilder();
+  const EmptySlot = slots?.emptyCanvas;
 
   const { isDragging } = useBuilderDrag();
 
@@ -43,6 +48,11 @@ export const Canvas = () => {
     deviceIcons[state.device];
   const effectiveSettings = resolveResponsiveFormSettings(state.schema.settings, state.device);
   const deviceWidth = getDeviceWidth(state.device, state.schema.settings.breakpoints);
+  const selectedPath = state.selectedNodeId ? findNodeLocation(state.schema, state.selectedNodeId)?.path : undefined;
+  const activeStep = state.schema.settings.mode === "multiStep"
+    ? state.schema.nodes.find((node) => node.type === "step" && selectedPath?.includes(node.id)) ??
+      state.schema.nodes.find((node) => node.type === "step") : undefined;
+  const canvasNodes = activeStep ? [activeStep] : state.schema.nodes;
 
   return (
     <main
@@ -82,6 +92,8 @@ export const Canvas = () => {
         </span>
       </div>
 
+      {config?.features?.multiStep !== false && <StepManager />}
+
       <FittedDeviceFrame deviceWidth={deviceWidth} fluid={state.schema.nodes.length === 0}>
         <div
           data-rfn-form=""
@@ -100,12 +112,12 @@ export const Canvas = () => {
                 label="Drop your first component here"
               />
             ) : (
-              <EmptyCanvas />
+              EmptySlot ? <EmptySlot schema={state.schema} selectedNodeId={state.selectedNodeId} /> : <EmptyCanvas />
             )
           ) : (
             <div className="rfn:flex rfn:flex-col rfn:gap-1">
               <CanvasChildren
-                nodes={state.schema.nodes}
+                nodes={canvasNodes}
                 parentId={null}
               />
             </div>

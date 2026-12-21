@@ -2,6 +2,7 @@ import type { FormSchema } from "../../types";
 import { validateSchema } from "./validateSchema";
 
 export const parseFormSchemaJson = (json: string): FormSchema => {
+  if (json.length > 2_000_000) throw new Error("Form file is too large.");
   let value: unknown;
   try {
     value = JSON.parse(json);

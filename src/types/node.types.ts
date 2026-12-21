@@ -50,6 +50,8 @@ export interface FieldNode extends FormNode {
   defaultValue?: JsonValue;
 
   validation?: ValidationRule[];
+  calculation?: import("./calculation.types").CalculationConfig;
+  dataSource?: import("./data-source.types").FieldDataSource;
 }
 
 export interface LayoutNode extends FormNode {

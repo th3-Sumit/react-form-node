@@ -15,7 +15,7 @@ import type {
 } from "../../types";
 import type { FileUploadHandler } from "../../adapters/upload";
 
-export type PropertyControlType =
+export type PropertyControlType = (string & {})
   | "text"
   | "textarea"
   | "number"
@@ -87,11 +87,15 @@ export interface NodeComponentProps {
   children?: ReactNode;
 
   value?: JsonValue;
+  fieldAddress?: string;
+  recordIndex?: number;
+  recordId?: string;
 
   error?: string;
 
   required?: boolean;
   disabled?: boolean;
+  readOnly?: boolean;
   actionPending?: boolean;
 
   onChange?: (value: JsonValue) => void;
@@ -120,6 +124,11 @@ export interface ComponentDefinition {
   icon?: string;
 
   component: ComponentType<NodeComponentProps>;
+  builderComponent?: ComponentType<NodeComponentProps>;
+  normalizeValue?: (value: JsonValue, context: {
+    node: AnyFormNode; fieldAddress: string; recordIndex?: number;
+  }) => JsonValue;
+  formatValue?: (context: { node: AnyFormNode; value: JsonValue | undefined }) => string;
 
   defaultProps: JsonObject;
 
@@ -140,6 +149,7 @@ export interface ComponentDefinition {
   supportedValidation?: string[];
 
   nesting?: NestingRules;
+  createChildren?: (parentId: string, registry: ComponentRegistry) => AnyFormNode[];
 }
 
 export interface ComponentRegistry {

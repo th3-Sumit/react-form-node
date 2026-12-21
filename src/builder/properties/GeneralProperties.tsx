@@ -17,6 +17,8 @@ import {
 
 import { PropertyControl } from "./PropertyControl";
 import { DefaultValueEditor } from "./controls/DefaultValueEditor";
+import { CalculationProperties } from "./CalculationProperties";
+import { DataSourceProperties } from "./DataSourceProperties";
 import { readFieldOptions, optionKey } from "../../components/shared/fieldOptions";
 
 interface GeneralPropertiesProps {
@@ -29,6 +31,7 @@ export const GeneralProperties = ({
   const {
     registry,
     updateComponent,
+    config,
   } = useBuilder();
 
   const definition = registry.get(node.type);
@@ -100,8 +103,13 @@ export const GeneralProperties = ({
           </label>
         )}
 
-        {node.category === "field" && definition && <DefaultValueEditor node={node} definition={definition}
+        {node.category === "field" && definition && node.type !== "calculated" && <DefaultValueEditor node={node} definition={definition}
           disabled={isLocked} onChange={(defaultValue) => updateComponent(node.id, { defaultValue })} />}
+
+        {node.category === "field" && node.type === "calculated" && config?.features?.calculations !== false &&
+          <CalculationProperties node={node} />}
+        {node.category === "field" && ["select", "multiSelect", "radio", "checkboxGroup"].includes(node.type) &&
+          <DataSourceProperties node={node} />}
 
         <Checkbox
           label="Hidden"
@@ -151,6 +159,7 @@ export const GeneralProperties = ({
             {groupProperties.map((property) => (
               <PropertyControl
                 key={property.key}
+                node={node}
                 property={property}
                 disabled={isLocked}
                 value={

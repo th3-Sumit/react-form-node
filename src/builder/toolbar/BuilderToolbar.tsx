@@ -13,9 +13,16 @@ import {
 import { useBuilder } from "../hooks/useBuilder";
 import { Button } from "../ui";
 import { ImportFormButton } from "../ui/ImportFormButton";
+import { ExportFormButton } from "../ui/ExportFormButton";
+import { TemplateGallery } from "../ui/TemplateGallery";
+import type { FormTemplate } from "../../core/templates";
+import type { ComponentPreset } from "../../core/presets";
+import { PresetGallery } from "../ui/PresetGallery";
 import { DeviceSwitcher } from "./DeviceSwitcher";
 
-export const BuilderToolbar = () => {
+export const BuilderToolbar = ({ templates, includeBuiltinTemplates, presets }: {
+  templates?: FormTemplate[]; includeBuiltinTemplates?: boolean; presets?: ComponentPreset[];
+}) => {
   const {
     state,
     canUndo,
@@ -25,9 +32,14 @@ export const BuilderToolbar = () => {
     redo,
     setMode,
     save,
+    config,
+    slots,
   } = useBuilder();
 
   const isPreview = state.mode === "preview";
+  const slotProps = { schema: state.schema, selectedNodeId: state.selectedNodeId };
+  const ToolbarStart = slots?.toolbarStart;
+  const ToolbarEnd = slots?.toolbarEnd;
 
   return (
     <header
@@ -73,8 +85,11 @@ export const BuilderToolbar = () => {
         </div>
       </div>
 
+      {ToolbarStart && <ToolbarStart {...slotProps} />}
+
       {/* Undo and redo controls */}
       <div className="rfn:flex rfn:items-center rfn:gap-2">
+        {config?.toolbar?.showUndo !== false &&
         <Button
           variant="ghost"
           size="sm"
@@ -84,8 +99,9 @@ export const BuilderToolbar = () => {
           onClick={undo}
         >
           <Undo2 size={18} />
-        </Button>
+        </Button>}
 
+        {config?.toolbar?.showRedo !== false &&
         <Button
           variant="ghost"
           size="sm"
@@ -95,15 +111,20 @@ export const BuilderToolbar = () => {
           onClick={redo}
         >
           <Redo2 size={18} />
-        </Button>
+        </Button>}
       </div>
 
       {/* Desktop, tablet and mobile controls */}
-      <DeviceSwitcher />
+      {config?.toolbar?.showDeviceSwitcher !== false && <DeviceSwitcher />}
 
       {/* Preview and save controls */}
       <div className="rfn:flex rfn:items-center rfn:gap-2 rfn-builder-actions">
-        <ImportFormButton />
+        {config?.toolbar?.showImport !== false && !config?.readOnly && <ImportFormButton />}
+        {config?.toolbar?.showExport !== false && <ExportFormButton />}
+        {config?.features?.templates !== false && !config?.readOnly &&
+          <TemplateGallery templates={templates} includeBuiltinTemplates={includeBuiltinTemplates} />}
+        {config?.features?.presets !== false && !config?.readOnly && <PresetGallery presets={presets} />}
+        {config?.toolbar?.showPreview !== false &&
         <Button
           variant="outline"
           onClick={() =>
@@ -117,8 +138,9 @@ export const BuilderToolbar = () => {
           )}
 
           {isPreview ? "Back to Editor" : "Preview"}
-        </Button>
+        </Button>}
 
+        {config?.toolbar?.showSave !== false &&
         <Button
           variant="primary"
           disabled={isSaving}
@@ -134,7 +156,8 @@ export const BuilderToolbar = () => {
           )}
 
           {isSaving ? "Saving..." : "Save Form"}
-        </Button>
+        </Button>}
+        {ToolbarEnd && <ToolbarEnd {...slotProps} />}
       </div>
     </header>
   );

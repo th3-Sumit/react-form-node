@@ -2,18 +2,24 @@
 
 A schema driven React form builder and renderer. Applications own schema storage and submission handling.
 
-The default registry includes 41 components across basic inputs, selection, date and time, advanced fields, layouts, content, and actions. See [components](docs/components.md), [custom components](docs/custom-components.md), and [file uploads](docs/file-uploads.md).
+The default registry includes 49 components across basic inputs, selection, date and time, advanced fields, layouts, content, and actions. See [components](docs/components.md), [custom components](docs/custom-components.md), and [file uploads](docs/file-uploads.md).
 
 ## Development
 
 ```sh
-npm install
+npm install react-form-node
 npm run dev
 ```
 
 `npm run test`, `npm run typecheck`, `npm run lint`, and `npm run build` verify the package. The build emits ESM, CommonJS, CSS, and TypeScript declarations in `dist/`.
 
 The demo starts with an empty editor. Use **Import form** to load a saved schema JSON file, edit it, then **Save Form** to download the updated JSON. Applications can provide an `initialSchema` and handle `onSave` themselves.
+
+The Address group adds six editable fields and can optionally fill them from Google Places. See [Address setup](docs/address.md) for API key configuration and fallback behavior.
+
+Multi-step forms, repeaters, calculations, registered option loaders, tabs, accordions, templates, presets, and JSON export are available. See [multi-step forms](docs/multi-step-forms.md) and [advanced forms](docs/advanced-forms.md).
+
+Applications can register trusted plugins, custom fields and rules, or build their own editor and form UI with headless hooks. See [extending React Form Node](docs/extensibility.md). Package entry points include `react-form-node/core`, `/builder`, `/renderer`, `/headless/builder`, and `/headless/renderer`.
 
 ## Responsive forms
 
@@ -30,7 +36,8 @@ import "react-form-node/styles.css";
 ## Validation and conditions
 
 The builder’s **Validation** tab configures rules for fields. **Conditions** controls visibility, enabled state, and required state from other field values. Form behavior settings choose validation on submit, blur, or change. Hidden fields are excluded from validation and submission by default. See [validation and conditions](docs/validation-and-conditions.md) for examples and the renderer API.
-# Action and event engine
+## Action and event engine
 
 Configure ordered component and form actions in the builder's **Actions** tab. See [the action guide](docs/actions.md) for the JSON format, custom handlers, preview, and renderer APIs.
 
+MIT License

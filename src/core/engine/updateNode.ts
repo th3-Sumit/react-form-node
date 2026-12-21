@@ -56,6 +56,8 @@ export const updateNode = (
     "fieldName",
     "defaultValue",
     "validation",
+    "calculation",
+    "dataSource",
   ];
 
   if (

@@ -77,6 +77,7 @@ export const createNodeFromRegistry = (
         ...base,
 
         category: "field",
+        ...(type === "calculated" ? { calculation: { expression: { type: "literal" as const, value: 0 } } } : {}),
 
         fieldName:
           options.fieldName ??
@@ -98,7 +99,11 @@ export const createNodeFromRegistry = (
       return createNode({
         ...base,
         category: "layout",
-        children: [],
+        ...(type === "repeater" ? { props: {
+          ...base.props,
+          fieldName: options.fieldName ?? `items_${id.replace(/[^a-zA-Z0-9_]/g, "_")}`,
+        } } : {}),
+        children: definition.createChildren?.(id, registry) ?? [],
       });
 
     case "content":

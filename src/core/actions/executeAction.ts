@@ -1,5 +1,6 @@
 import type { FormSchema, NodeAction } from "../../types";
 import { createFieldLookup, evaluateConditionGroup } from "../conditions";
+import type { ConditionOperatorRegistry } from "../conditions";
 import type { ActionRegistry, ActionResult, ActionRuntime } from "./action.types";
 
 export interface ExecuteActionOptions {
@@ -7,6 +8,7 @@ export interface ExecuteActionOptions {
   registry: ActionRegistry;
   signal: AbortSignal;
   createRuntime: (action: NodeAction) => ActionRuntime;
+  conditionOperators?: ConditionOperatorRegistry;
 }
 
 export const executeAction = async (action: NodeAction, options: ExecuteActionOptions): Promise<ActionResult> => {
@@ -18,13 +20,13 @@ export const executeAction = async (action: NodeAction, options: ExecuteActionOp
   if (definition.available === false) return output("unsupported", "This action requires an unavailable capability.");
   const runtime = options.createRuntime(action);
   if (action.when) {
-    const checked = evaluateConditionGroup(action.when, runtime.getValues(), createFieldLookup(options.schema));
+    const checked = evaluateConditionGroup(action.when, runtime.getValues(), createFieldLookup(options.schema),
+      "group", 0, { count: 0 }, new WeakSet<object>(), options.conditionOperators);
     if (checked.diagnostics.length) return output("failed", checked.diagnostics[0].message);
     if (!checked.matches) return output("skipped", "Condition did not match.");
   }
   const configError = definition.validatePayload?.(action, options.schema);
   if (configError) return output("failed", configError);
-  if (action.validationScope?.type === "currentStep") return output("unsupported", "Current-step validation is not available yet.");
   try {
     if (action.validate && action.type !== "submit" && action.type !== "validate") {
       const checked = await runtime.validate(action.validationScope);

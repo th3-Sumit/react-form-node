@@ -25,20 +25,35 @@ import type {
   NodeUpdate,
 } from "../../core/engine";
 import type { FormSchemaUpdate } from "../../core/schema";
-import type { BuilderCustomValidator } from "../builder.types";
+import type { BuilderCustomValidator, BuilderDataSource } from "../builder.types";
+import type { DataSourceHandlers } from "../../types";
 import type { CustomValidatorMap } from "../../core/validation";
+import type { ValidationRegistry } from "../../core/validation";
 import type { CustomActionHandlers, ActionRegistry } from "../../core/actions";
-import type { BuilderCustomAction } from "../builder.types";
+import type { BuilderCustomAction, BuilderConfig, BuilderSlots } from "../builder.types";
+import type { PropertyControlRegistry } from "../propertyControls";
+import type { ConditionOperatorRegistry } from "../../core/conditions";
+import type { CalculationFunctionRegistry } from "../../core/calculations";
 
 export interface BuilderContextValue {
   state: BuilderState;
 
   registry: ComponentRegistry;
+  config?: BuilderConfig;
+  slots?: BuilderSlots;
+  propertyControls?: PropertyControlRegistry;
+  conditionOperators?: ConditionOperatorRegistry;
+  calculationFunctions?: CalculationFunctionRegistry;
   customValidators: BuilderCustomValidator[];
   validators?: CustomValidatorMap;
+  validationRegistry?: ValidationRegistry;
+  extensions?: import("../../core/extensions").ResolvedExtensions;
   actionRegistry?: ActionRegistry;
   actionCatalog: BuilderCustomAction[];
   previewActions?: CustomActionHandlers;
+  googleMapsApiKey?: string;
+  dataSourceCatalog: BuilderDataSource[];
+  previewDataSources?: DataSourceHandlers;
 
   selectedNode: AnyFormNode | null;
 

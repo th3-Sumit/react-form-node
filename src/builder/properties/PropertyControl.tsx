@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import type { JsonValue } from "../../types";
+import type { AnyFormNode, JsonValue } from "../../types";
 
 import type {
   PropertyDefinition,
@@ -18,9 +18,12 @@ import { OptionsEditor } from "./controls/OptionsEditor";
 import { ArrayEditor } from "./controls/ArrayEditor";
 import { IconPicker } from "./controls/IconPicker";
 import { FileTypesEditor } from "./controls/FileTypesEditor";
+import { useBuilder } from "../hooks/useBuilder";
+import { isSafePropertyValue } from "../propertyControls";
 
 interface PropertyControlProps {
   property: PropertyDefinition;
+  node?: AnyFormNode;
   value?: JsonValue;
   disabled?: boolean;
   onChange: (value: JsonValue) => void;
@@ -28,11 +31,13 @@ interface PropertyControlProps {
 
 export const PropertyControl = ({
   property,
+  node,
   value,
   disabled,
   onChange,
 }: PropertyControlProps) => {
   const id = useId();
+  const { propertyControls } = useBuilder();
 
   const currentValue =
     value ?? property.defaultValue;
@@ -42,8 +47,16 @@ export const PropertyControl = ({
   );
 
   const [jsonError, setJsonError] = useState("");
+  const [customError, setCustomError] = useState("");
 
   const renderControl = () => {
+    const Custom = propertyControls?.get(property.type)?.component;
+    if (Custom && node) return <Custom definition={property} value={currentValue} node={node} disabled={disabled}
+      error={customError} onChange={(next) => {
+        if (!isSafePropertyValue(next)) { setCustomError("Enter a JSON-compatible value."); return; }
+        setCustomError("");
+        onChange(next);
+      }} onReset={property.defaultValue === undefined ? undefined : () => onChange(property.defaultValue!)} />;
     switch (property.type) {
       case "options":
         return <OptionsEditor value={currentValue} disabled={disabled} onChange={onChange} />;
@@ -260,6 +273,8 @@ export const PropertyControl = ({
       )}
 
       {renderControl()}
+
+      {customError && <span role="alert" className="rfn:text-xs rfn:text-editor-danger">{customError}</span>}
 
       {property.description && (
         <span className="rfn:text-xs rfn:text-editor-muted">

@@ -101,6 +101,10 @@ export const validateDrop = (
       "Component is not registered."
     );
   }
+  if (schema.settings.mode === "multiStep") {
+    if (target.parentId === null && componentType !== "step") return rejected("Add form content inside a step.");
+    if (target.parentId !== null && componentType === "step") return rejected("Steps must be at the form root.");
+  } else if (componentType === "step") return rejected("Enable multiple steps before adding a step.");
 
   const parent = target.parentId
     ? findNode(schema, target.parentId)

@@ -1,6 +1,7 @@
 import type { FieldName, JsonValue } from "./common.types";
 
 export type ConditionOperator =
+  | (string & {})
   | "equals"
   | "notEquals"
   | "greaterThan"

@@ -4,20 +4,26 @@ import { deepEqualJson, isEmptyValue } from "../validation/valueUtils";
 import { strictDate, strictDateTime, strictTime } from "../validation/validationUtils";
 import { conditionOperators } from "./operators";
 import type { ConditionEvaluation } from "./condition.types";
+import type { ConditionOperatorRegistry } from "./conditionRegistry";
 
 const invalid = (path: string, message: string): ConditionEvaluation => ({ matches: false, diagnostics: [{ path, message }] });
 const valid = (matches: boolean): ConditionEvaluation => ({ matches, diagnostics: [] });
 
-export const evaluateCondition = (condition: Condition, values: Readonly<FormValues>, fields: ReadonlyMap<string, FieldNode>, path = "condition"): ConditionEvaluation => {
+export const evaluateCondition = (condition: Condition, values: Readonly<FormValues>, fields: ReadonlyMap<string, FieldNode>,
+  path = "condition", operators?: ConditionOperatorRegistry): ConditionEvaluation => {
   if (!condition || typeof condition.field !== "string" || !fields.has(condition.field))
     return invalid(path, "Referenced field is missing.");
   const field = fields.get(condition.field)!;
-  const meta = conditionOperators.find((item) => item.type === condition.operator);
+  const meta = operators?.get(condition.operator) ?? conditionOperators.find((item) => item.type === condition.operator);
   if (!meta) return invalid(path, "Condition operator is invalid.");
   if (meta.requiresValue && !Object.prototype.hasOwnProperty.call(condition, "value"))
     return invalid(path, "Comparison value is missing.");
   const actual = Object.prototype.hasOwnProperty.call(values, condition.field) ? values[condition.field] : undefined;
   const expected = condition.value;
+  if (meta.evaluate) {
+    try { return valid(meta.evaluate(actual, expected)); }
+    catch { return invalid(path, `Condition operator "${condition.operator}" failed.`); }
+  }
   if (condition.operator === "isEmpty") return valid(isEmptyValue(actual, field));
   if (condition.operator === "isNotEmpty") return valid(!isEmptyValue(actual, field));
   if (condition.operator === "equals") return valid(deepEqualJson(actual, expected));
@@ -57,14 +63,15 @@ export const evaluateCondition = (condition: Condition, values: Readonly<FormVal
 };
 
 export const evaluateConditionGroup = (group: ConditionGroup, values: Readonly<FormValues>, fields: ReadonlyMap<string, FieldNode>,
-  path = "group", depth = 0, budget = { count: 0 }, seen = new WeakSet<object>()): ConditionEvaluation => {
+  path = "group", depth = 0, budget = { count: 0 }, seen = new WeakSet<object>(),
+  operators?: ConditionOperatorRegistry): ConditionEvaluation => {
   if (!group || typeof group !== "object" || seen.has(group) || depth > 8 || budget.count++ > 100 ||
     (group.logic !== "and" && group.logic !== "or") || !Array.isArray(group.conditions) || !group.conditions.length)
     return invalid(path, "Condition group is incomplete or exceeds its limits.");
   seen.add(group);
   const results = group.conditions.map((item, index) => item && typeof item === "object" && "logic" in item
-    ? evaluateConditionGroup(item as ConditionGroup, values, fields, `${path}.conditions[${index}]`, depth + 1, budget, seen)
-    : evaluateCondition(item as Condition, values, fields, `${path}.conditions[${index}]`));
+    ? evaluateConditionGroup(item as ConditionGroup, values, fields, `${path}.conditions[${index}]`, depth + 1, budget, seen, operators)
+    : evaluateCondition(item as Condition, values, fields, `${path}.conditions[${index}]`, operators));
   const diagnostics = results.flatMap((item) => item.diagnostics);
   if (diagnostics.length) return { matches: false, diagnostics };
   return valid(group.logic === "and" ? results.every((item) => item.matches) : results.some((item) => item.matches));

@@ -99,7 +99,7 @@ export const CanvasNode = ({
     );
   }
 
-  const Component = definition.component;
+  const Component = definition.builderComponent ?? definition.component;
 
   const styles = effective.styles;
 
@@ -243,7 +243,7 @@ export const CanvasNode = ({
             <CanvasChildren
               nodes={node.children}
               parentId={node.id}
-              grid={node.type === "grid"}
+              grid={node.type === "grid" || node.type === "address"}
             />
           )}
         </Component>

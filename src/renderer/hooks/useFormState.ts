@@ -11,11 +11,13 @@ import type {
 } from "../renderer.types";
 
 import { getInitialValues } from "../utils/getInitialValues";
+import { flattenNodes } from "../../core/engine";
+import type { CalculationFunctionRegistry } from "../../core/calculations";
 
 type UseFormStateOptions = Pick<
   FormRendererProps,
   "schema" | "defaultValues" | "values" | "errors" | "onChange" | "onReset"
->;
+> & { calculationFunctions?: CalculationFunctionRegistry };
 
 export const useFormState = ({
   schema,
@@ -24,13 +26,17 @@ export const useFormState = ({
   errors: externalErrors,
   onChange,
   onReset,
+  calculationFunctions,
 }: UseFormStateOptions) => {
   const initialValues = useMemo(
-    () => getInitialValues(schema, defaultValues),
-    [schema, defaultValues],
+    () => getInitialValues(schema, defaultValues, calculationFunctions),
+    [schema, defaultValues, calculationFunctions],
   );
 
   const isControlled = controlledValues !== undefined;
+  const calculatedNames = useMemo(() => new Set(flattenNodes(schema)
+    .filter(({ node }) => node.category === "field" && Boolean(node.calculation))
+    .map(({ node }) => node.category === "field" ? node.fieldName : "")), [schema]);
 
   const [internalValues, setInternalValues] = useState<FormValues>(
     () => initialValues,
@@ -49,8 +55,8 @@ export const useFormState = ({
       getInitialValues(schema, {
         ...initialValues,
         ...(isControlled ? controlledValues : internalValues),
-      }),
-    [schema, initialValues, isControlled, controlledValues, internalValues],
+      }, calculationFunctions),
+    [schema, initialValues, isControlled, controlledValues, internalValues, calculationFunctions],
   );
 
   // Reference to the latest form values
@@ -114,7 +120,7 @@ export const useFormState = ({
       const normalizedValues = getInitialValues(schema, {
         ...initialValues,
         ...nextValues,
-      });
+      }, calculationFunctions);
 
       valuesRef.current = normalizedValues;
 
@@ -124,12 +130,13 @@ export const useFormState = ({
 
       onChange?.(structuredClone(normalizedValues));
     },
-    [schema, initialValues, isControlled, onChange],
+    [schema, initialValues, isControlled, onChange, calculationFunctions],
   );
 
   // Update an individual field
   const setValue = useCallback(
     (fieldName: string, value: JsonValue) => {
+      if (calculatedNames.has(fieldName)) return;
       const fieldExists = Object.prototype.hasOwnProperty.call(
         valuesRef.current,
         fieldName,
@@ -151,7 +158,7 @@ export const useFormState = ({
         [fieldName]: value,
       });
     },
-    [commitValues],
+    [commitValues, calculatedNames],
   );
 
   // Replace form values

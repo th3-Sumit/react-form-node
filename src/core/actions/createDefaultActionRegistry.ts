@@ -43,14 +43,28 @@ const definitions: ActionDefinition[] = [
       if (error) return error;
       if (!validateOptions(action.payload?.options)) return "Options must have unique IDs and typed values.";
     } }),
+  target("reloadDataSource", "Reload data source", (runtime) => runtime.reloadDataSource
+    ? runtime.reloadDataSource(String(runtime.payload.fieldName)) : result(runtime.action.id, "unsupported")),
+  target("clearDataSourceOptions", "Clear data source options", (runtime) => runtime.clearDataSourceOptions
+    ? runtime.clearDataSourceOptions(String(runtime.payload.fieldName)) : result(runtime.action.id, "unsupported")),
   { type: "custom", label: "Custom handler", category: "custom", validatePayload: (action) =>
     typeof action.handler === "string" && action.handler.trim() ? undefined : "Custom handler name is required.",
     execute: async (runtime) => runtime.runCustom(String(runtime.action.handler), runtime) },
-  ...(["nextStep", "previousStep", "goToStep"] as const).map((type): ActionDefinition => ({
-    type, label: type === "nextStep" ? "Next step" : type === "previousStep" ? "Previous step" : "Go to step",
-    category: "navigation", available: false,
-    execute: (runtime) => result(runtime.action.id, "unsupported", "Multi-step navigation is not available yet."),
-  })),
+  { type: "nextStep", label: "Next step", category: "navigation", execute: async (runtime) => {
+    const navigation = await runtime.nextStep?.();
+    return result(runtime.action.id, !navigation ? "unsupported" : navigation.status === "success" ? "success" : navigation.status === "validation_failed" ? "validation_failed" : "failed", navigation?.message);
+  } },
+  { type: "previousStep", label: "Previous step", category: "navigation", execute: async (runtime) => {
+    const navigation = await runtime.previousStep?.();
+    return result(runtime.action.id, !navigation ? "unsupported" : navigation.status === "success" ? "success" : "failed", navigation?.message);
+  } },
+  { type: "goToStep", label: "Go to step", category: "navigation",
+    validatePayload: (action, schema) => typeof action.payload?.stepId === "string" &&
+      schema.nodes.some((node) => node.type === "step" && node.id === action.payload?.stepId) ? undefined : "Choose an existing step ID.",
+    execute: async (runtime) => {
+      const navigation = await runtime.goToStep?.(String(runtime.payload.stepId));
+      return result(runtime.action.id, !navigation ? "unsupported" : navigation.status === "success" ? "success" : navigation.status === "validation_failed" ? "validation_failed" : "failed", navigation?.message);
+    } },
 ];
 
 export const createDefaultActionRegistry = () => createActionRegistry(definitions);

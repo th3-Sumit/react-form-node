@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 
 export default defineConfig({
+  envPrefix: ["VITE_", "PUBLIC_GOOGLE_MAPS_API_KEY"],
   plugins: [
     react(),
     tailwindcss(),
@@ -17,16 +18,20 @@ export default defineConfig({
 
   build: {
     lib: {
-      entry: fileURLToPath(new URL("./src/index.ts", import.meta.url)),
+      entry: {
+        index: fileURLToPath(new URL("./src/index.ts", import.meta.url)),
+        core: fileURLToPath(new URL("./src/core/index.ts", import.meta.url)),
+        builder: fileURLToPath(new URL("./src/builder/index.ts", import.meta.url)),
+        renderer: fileURLToPath(new URL("./src/renderer/index.ts", import.meta.url)),
+        "headless/builder": fileURLToPath(new URL("./src/headless/builder.ts", import.meta.url)),
+        "headless/renderer": fileURLToPath(new URL("./src/headless/renderer.ts", import.meta.url)),
+      },
 
       name: "ReactFormNode",
 
       formats: ["es", "cjs"],
 
-      fileName: (format) =>
-        format === "es"
-          ? "index.js"
-          : "index.cjs",
+      fileName: (format, entryName) => `${entryName}.${format === "es" ? "js" : "cjs"}`,
 
       cssFileName: "styles",
     },

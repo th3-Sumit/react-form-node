@@ -44,7 +44,7 @@ export const ResponsiveNodeProperties = ({ node, tab }: Props) => {
               {Object.prototype.hasOwnProperty.call(override?.props ?? {}, property.key) &&
                 <button type="button" disabled={locked} onClick={() => removeResponsiveNode(node.id, device, { kind: "prop", key: property.key })} className="rfn:text-xs rfn:text-editor-primary">Reset</button>}
             </div>
-            <PropertyControl key={`${device}:${property.key}`} property={property} value={effective.node.props[property.key]}
+            <PropertyControl key={`${device}:${property.key}`} property={property} node={node} value={effective.node.props[property.key]}
               disabled={locked} onChange={(value) => updateResponsiveNode(node.id, device, { props: { [property.key]: value } })} />
           </div>
         ))}
