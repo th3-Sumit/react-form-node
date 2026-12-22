@@ -15,6 +15,7 @@ import type { AnyFormNode } from "../../types";
 
 import { useBuilder } from "../hooks/useBuilder";
 import { renderComponentIcon } from "../utils/componentIcons";
+import { displayNodeLabel } from "../utils/displayNodeLabel";
 
 interface LayerNodeProps {
   node: AnyFormNode;
@@ -50,8 +51,7 @@ export const LayerNode = ({
 
   const hasChildren = children.length > 0;
 
-  const label =
-    node.name ?? definition?.label ?? node.type;
+  const label = displayNodeLabel(node) || definition?.label || node.type;
 
   return (
     <div>

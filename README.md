@@ -1,15 +1,48 @@
 # react-form-node
 
-A schema driven React form builder and renderer. Applications own schema storage and submission handling.
+A schema driven React form builder and renderer for React 18 and 19. Applications own schema storage, submission handling, and backend integration. Current package version: `0.1.0-beta.0` (MIT).
+
+## Install
+
+```sh
+npm install react-form-node react react-dom
+```
+
+Import `react-form-node/styles.css` once in your application. Public entry points are `react-form-node`, `/core`, `/builder`, `/renderer`, `/headless/builder`, and `/headless/renderer`.
+
+## Basic usage
+
+```tsx
+import { useState } from "react";
+import { FormBuilder, FormRenderer } from "react-form-node";
+import type { FormSchema, FormValues } from "react-form-node";
+import "react-form-node/styles.css";
+
+function Forms() {
+  const [schema, setSchema] = useState<FormSchema | null>(null);
+  const [response, setResponse] = useState<FormValues | null>(null);
+  return <>
+    <FormBuilder onSave={setSchema} />
+    {schema && <FormRenderer schema={schema} onSubmit={setResponse} />}
+    {response && <pre>{JSON.stringify(response, null, 2)}</pre>}
+  </>;
+}
+```
+
+`onSave` receives a form schema. `onSubmit` receives values keyed by field name. Your application saves both. Pass a saved schema as `initialSchema` to the builder or `schema` to the renderer.
 
 The default registry includes 49 components across basic inputs, selection, date and time, advanced fields, layouts, content, and actions. See [components](docs/components.md), [custom components](docs/custom-components.md), and [file uploads](docs/file-uploads.md).
 
 ## Development
 
 ```sh
-npm install react-form-node
+npm install
 npm run dev
 ```
+
+Open `/` for the existing playground and `/docs` for the documentation website. `npm run build:website` creates `website-dist/`; `npm run preview:website` previews it. Deploy the website with SPA fallback to `index.html` so nested `/docs/*` URLs refresh correctly. The published library is built separately with `npm run build` into `dist/`. Run `npm run test`, `npm run typecheck`, and `npm run lint` for checks.
+
+Website Markdown lives in `src/documentation/content/`, and navigation is configured in `src/documentation/docsData.ts`. The website also reuses selected guides in `docs/`, which remain in the npm package. The website module is excluded from library declarations and package files.
 
 `npm run test`, `npm run typecheck`, `npm run lint`, and `npm run build` verify the package. The build emits ESM, CommonJS, CSS, and TypeScript declarations in `dist/`.
 

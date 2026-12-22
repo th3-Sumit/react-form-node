@@ -17,10 +17,9 @@ import { ExportFormButton } from "../ui/ExportFormButton";
 import { TemplateGallery } from "../ui/TemplateGallery";
 import type { FormTemplate } from "../../core/templates";
 import type { ComponentPreset } from "../../core/presets";
-import { PresetGallery } from "../ui/PresetGallery";
 import { DeviceSwitcher } from "./DeviceSwitcher";
 
-export const BuilderToolbar = ({ templates, includeBuiltinTemplates, presets }: {
+export const BuilderToolbar = ({ templates, includeBuiltinTemplates }: {
   templates?: FormTemplate[]; includeBuiltinTemplates?: boolean; presets?: ComponentPreset[];
 }) => {
   const {
@@ -123,7 +122,6 @@ export const BuilderToolbar = ({ templates, includeBuiltinTemplates, presets }: 
         {config?.toolbar?.showExport !== false && <ExportFormButton />}
         {config?.features?.templates !== false && !config?.readOnly &&
           <TemplateGallery templates={templates} includeBuiltinTemplates={includeBuiltinTemplates} />}
-        {config?.features?.presets !== false && !config?.readOnly && <PresetGallery presets={presets} />}
         {config?.toolbar?.showPreview !== false &&
         <Button
           variant="outline"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { NodeComponentProps } from "../../core/registry";
 import { FieldFrame } from "./FieldFrame";
@@ -10,6 +10,11 @@ import type { OptionValue } from "./fieldOptions";
 
 export const SelectionField = ({ node, mode, styles, value, error, required, disabled, onChange, onEvent }: NodeComponentProps) => {
   const [focused, setFocused] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (menuOpen) searchRef.current?.focus(); }, [menuOpen]);
   const options = readFieldOptions(node.props.options);
   const isBuilder = mode === "builder";
   const readOnly = isBuilder || node.props.readOnly === true;
@@ -23,29 +28,67 @@ export const SelectionField = ({ node, mode, styles, value, error, required, dis
   const label = String(node.props.label ?? node.name ?? "");
   return <FieldFrame node={node} styles={styles} error={error} required={required}>
     {(id, describedBy) => {
-      if (node.type === "select" || node.type === "multiSelect") {
+      if (node.type === "multiSelect" || node.type === "select") {
         const multiple = node.type === "multiSelect";
-        const current = multiple ? selected.map((item) => optionKey(item)) :
-          value === null || value === undefined ? "" : optionKey(value as OptionValue);
-        return <select id={id} name={node.category === "field" ? node.fieldName : undefined}
-          aria-label={node.props.showLabel === false ? label : undefined} aria-describedby={describedBy}
-          aria-invalid={Boolean(error)} disabled={disabled || readOnly} required={required}
-          onFocus={() => { if (!isBuilder) onEvent?.("focus"); }}
-          onBlur={() => { if (!isBuilder) onEvent?.("blur"); }}
-          multiple={multiple} size={multiple ? Math.max(3, Math.min(options.length, 6)) : undefined}
-          value={current} onChange={(event) => {
-            if (multiple) {
-              emit(Array.from(event.currentTarget.selectedOptions).flatMap((item) => {
-                const found = options.find((option) => optionKey(option.value) === item.value);
-                return found ? [found.value] : [];
-              }));
-            } else {
-              emit(options.find((option) => optionKey(option.value) === event.currentTarget.value)?.value ?? null);
-            }
-          }} style={fieldInputStyle(styles, error)}>
-          {!multiple && <option value="">{String(node.props.placeholder ?? "Select an option")}</option>}
-          {options.map((option) => <option key={option.id} value={optionKey(option.value)} disabled={option.disabled}>{option.label}</option>)}
-        </select>;
+        const chosen = options.filter((option) => selected.some((item) => optionKey(item) === optionKey(option.value)));
+        const single = options.find((option) => value !== null && value !== undefined && !Array.isArray(value) &&
+          optionKey(option.value) === optionKey(value as OptionValue));
+        const filtered = options.filter((option) => option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+        const close = () => { setMenuOpen(false); setQuery(""); };
+        return <div style={{ position: "relative", minWidth: 0, zIndex: menuOpen ? 20 : undefined }}
+          onFocus={(event) => { if (!event.currentTarget.contains(event.relatedTarget) && !isBuilder) onEvent?.("focus"); }}
+          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) { close(); if (!isBuilder) onEvent?.("blur"); } }}
+          onKeyDown={(event) => { if (event.key === "Escape" && menuOpen) { event.stopPropagation(); close();
+            triggerRef.current?.focus(); } }}>
+          <button ref={triggerRef} id={id} type="button" disabled={disabled} aria-expanded={menuOpen}
+            aria-controls={`${id}-options`} aria-describedby={describedBy} aria-invalid={Boolean(error)}
+            aria-label={node.props.showLabel === false ? label : undefined}
+            onClick={() => { setMenuOpen((open) => !open); setQuery(""); }}
+            style={{ ...fieldInputStyle(styles, error), minHeight: 44, display: "flex", alignItems: "center",
+              justifyContent: "space-between", gap: 8, textAlign: "left", cursor: "pointer" }}>
+            <span style={{ display: "flex", flexWrap: "wrap", gap: 5, minWidth: 0 }}>
+              {multiple && chosen.length ? chosen.map((option) => <span key={option.id} style={{ padding: "3px 8px", borderRadius: 5,
+                background: "#e6f6f4", color: "#075f57", fontSize: 12 }}>{option.label}</span>) :
+                <span style={{ color: single ? "#111827" : "#6b7280" }}>{single?.label ?? String(node.props.placeholder ??
+                  (multiple ? "Choose options" : "Select an option"))}</span>}
+            </span><span aria-hidden="true" style={{ color: "#64748b", flexShrink: 0 }}>{menuOpen ? "▴" : "▾"}</span>
+          </button>
+          {menuOpen && <div id={`${id}-options`} role="group" aria-label={`${label} options`}
+            style={{ position: "absolute", top: "100%", left: 0, width: "100%", boxSizing: "border-box",
+              marginTop: 6, padding: 6, border: "1px solid #d1d5db", borderRadius: 8,
+              background: "#fff", maxHeight: 200, overflowY: "auto", boxShadow: "0 10px 24px #0f172a24",
+              zIndex: 21 }}>
+            <input ref={searchRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+              aria-label={`Search ${label} options`} placeholder="Search options..."
+              style={{ ...fieldInputStyle(styles, error), marginBottom: 6 }} />
+            {!multiple && single && !readOnly && <button type="button" disabled={disabled}
+              onClick={() => { emit(null); close(); }}
+              style={{ display: "block", width: "100%", textAlign: "left", padding: "7px 8px",
+                border: 0, borderRadius: 5, background: "transparent", color: "#64748b", cursor: "pointer" }}>
+              Clear selection
+            </button>}
+            {filtered.length ? filtered.map((option) => {
+              const checked = selected.some((item) => optionKey(item) === optionKey(option.value));
+              const itemStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 9,
+                padding: "7px 8px", borderRadius: 5, cursor: option.disabled ? "not-allowed" : "pointer",
+                background: checked || single?.id === option.id ? "#f0fdfa" : "transparent", width: "100%", border: 0,
+                textAlign: "left" };
+              return multiple ? <button key={option.id} type="button" aria-pressed={checked}
+                disabled={disabled || readOnly || option.disabled}
+                onClick={() => emit(checked ? selected.filter((item) => optionKey(item) !== optionKey(option.value)) :
+                  [...selected, option.value])} style={itemStyle}>
+                <span aria-hidden="true" style={{ width: 16, height: 16, flexShrink: 0, borderRadius: 3,
+                  border: `1px solid ${checked ? "#0d9488" : "#94a3b8"}`, background: checked ? "#0d9488" : "#fff",
+                  color: "#fff", display: "inline-grid", placeItems: "center", fontSize: 12, lineHeight: 1 }}>
+                  {checked ? "✓" : ""}
+                </span>
+                <span>{option.label}</span>
+              </button> : <button key={option.id} type="button" disabled={disabled || readOnly || option.disabled}
+                onClick={() => { emit(option.value); close(); }} style={itemStyle}>{option.label}</button>;
+            }) : <span style={{ display: "block", padding: 8, color: "#6b7280" }}>
+              {query ? "No matching options" : "No options available"}</span>}
+          </div>}
+        </div>;
       }
       if (node.type === "switch" || node.type === "checkbox") {
         const checked = value === true;

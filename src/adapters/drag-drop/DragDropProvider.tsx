@@ -92,7 +92,7 @@ export const DragDropProvider = ({
     >
       {children}
 
-      <DragOverlay dropAnimation={null}>{overlay}</DragOverlay>
+      <DragOverlay dropAnimation={null} zIndex={10000}>{overlay}</DragOverlay>
     </DndContext>
   );
 };

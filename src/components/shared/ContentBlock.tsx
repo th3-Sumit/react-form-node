@@ -10,10 +10,10 @@ export const ContentBlock = ({ node, mode, styles }: NodeComponentProps) => {
   const [failed, setFailed] = useState(false);
   if (node.type === "image") {
     const src = safeUrl(String(node.props.src ?? ""));
-    return <figure style={{ margin: 0, ...styles.root } as CSSProperties}>
+    return <figure style={{ margin: 0, minWidth: 0, ...styles.root } as CSSProperties}>
       {src && !failed ? <img src={src} alt={String(node.props.alt ?? "")} title={String(node.props.title ?? "")}
         loading={node.props.loading === "eager" ? "eager" : "lazy"} onError={() => setFailed(true)}
-        style={{ maxWidth: "100%", ...styles.slots?.image } as CSSProperties} /> :
+        style={{ display: "block", width: "100%", maxWidth: "100%", height: "auto", ...styles.slots?.image } as CSSProperties} /> :
         <div role="img" aria-label="Image unavailable" style={{ padding: 24, background: "#f3f4f6", color: "#6b7280" }}>Image unavailable</div>}
       {node.props.showCaption === true && <figcaption style={styles.slots?.caption as CSSProperties}>{String(node.props.caption ?? "")}</figcaption>}
     </figure>;

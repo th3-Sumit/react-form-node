@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 
 import type {
   AnyFormNode,
@@ -20,6 +21,8 @@ import { DefaultValueEditor } from "./controls/DefaultValueEditor";
 import { CalculationProperties } from "./CalculationProperties";
 import { DataSourceProperties } from "./DataSourceProperties";
 import { readFieldOptions, optionKey } from "../../components/shared/fieldOptions";
+import { isLabelDerivedKey, uniqueFieldKey } from "../utils/fieldKeys";
+import { flattenNodes } from "../../core/engine";
 
 interface GeneralPropertiesProps {
   node: AnyFormNode;
@@ -32,12 +35,14 @@ export const GeneralProperties = ({
     registry,
     updateComponent,
     config,
+    state,
   } = useBuilder();
 
   const definition = registry.get(node.type);
+  const [keyError, setKeyError] = useState("");
 
   const properties =
-    definition?.properties ?? [];
+    (definition?.properties ?? []).filter((property) => node.category !== "field" || property.key !== "label");
 
   const groups = properties.reduce<
     Record<string, PropertyDefinition[]>
@@ -50,56 +55,52 @@ export const GeneralProperties = ({
   }, Object.create(null));
 
   const isLocked = Boolean(node.locked);
+  const updateLabel = (label: string) => {
+    if (node.category !== "field") return;
+    const props = { label };
+    const previousLabel = String(node.props.label ?? definition?.defaultProps.label ?? node.name ?? "");
+    if (label.trim() && isLabelDerivedKey(node.fieldName, previousLabel)) {
+      updateComponent(node.id, { props, fieldName: uniqueFieldKey(state.schema, label, node.id) });
+    } else updateComponent(node.id, { props });
+  };
 
   return (
     <div className="rfn:flex rfn:flex-col rfn:gap-5">
       {/* Common node properties */}
 
       <section className="rfn:flex rfn:flex-col rfn:gap-3">
-        <h4 className="rfn:m-0 rfn:text-xs rfn:font-semibold">
-          Component
-        </h4>
-
-        <label className="rfn:flex rfn:flex-col rfn:gap-1.5">
-          <span className="rfn:text-xs">
-            Component name
-          </span>
-
-          <Input
-            disabled={isLocked}
-            value={node.name ?? ""}
-            onChange={(event) =>
-              updateComponent(node.id, {
-                name: event.target.value,
-              })
-            }
-          />
-        </label>
+        {node.category === "field" && <label className="rfn:flex rfn:flex-col rfn:gap-1.5">
+          <span className="rfn:text-xs">Field label</span>
+          <Input disabled={isLocked} value={String(node.props.label ?? "")}
+            onChange={(event) => updateLabel(event.target.value)} />
+        </label>}
 
         {node.category === "field" && (
           <label className="rfn:flex rfn:flex-col rfn:gap-1.5">
             <span className="rfn:text-xs">
-              Field name
+              Field key
             </span>
 
             <Input
               key={node.fieldName}
               disabled={isLocked}
               defaultValue={node.fieldName}
+              aria-invalid={Boolean(keyError)}
               onBlur={(event) => {
                 const fieldName =
                   event.target.value.trim();
-
-                if (
-                  fieldName &&
-                  fieldName !== node.fieldName
-                ) {
-                  updateComponent(node.id, {
-                    fieldName,
-                  });
-                }
+                if (!fieldName) { setKeyError("Enter a field key."); event.target.value = node.fieldName; return; }
+                if (fieldName === node.fieldName) { setKeyError(""); return; }
+                const taken = flattenNodes(state.schema).some(({ node: candidate }) => candidate.id !== node.id &&
+                  (candidate.category === "field" && candidate.fieldName === fieldName ||
+                    candidate.type === "repeater" && candidate.props.fieldName === fieldName));
+                if (taken) { setKeyError(`“${fieldName}” is already used. Choose a different field key.`);
+                  event.target.value = node.fieldName; return; }
+                setKeyError("");
+                updateComponent(node.id, { fieldName });
               }}
             />
+            {keyError && <span role="alert" className="rfn:text-xs rfn:text-red-600">{keyError}</span>}
           </label>
         )}
 

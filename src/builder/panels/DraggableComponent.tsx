@@ -11,6 +11,7 @@ import {
 import {
   renderComponentIcon,
 } from "../utils/componentIcons";
+import { useBuilder } from "../hooks/useBuilder";
 
 interface DraggableComponentProps {
   component: ComponentDefinition;
@@ -21,6 +22,7 @@ export const DraggableComponent = ({
   component,
   onAdd,
 }: DraggableComponentProps) => {
+  const { config } = useBuilder();
   const {
     setNodeRef,
     setActivatorNodeRef,
@@ -34,6 +36,7 @@ export const DraggableComponent = ({
       kind: "palette",
       componentType: component.type,
     },
+    disabled: config?.readOnly,
   });
 
   return (

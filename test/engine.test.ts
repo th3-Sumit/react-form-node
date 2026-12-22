@@ -207,7 +207,7 @@ describe("Core Node Engine", () => {
     expect(result.node.id).not.toBe("field_1");
 
     if (result.node.category === "field") {
-      expect(result.node.fieldName).toBe("first_name_copy");
+      expect(result.node.fieldName).toBe("first_name1");
     }
 
     expect(validateSchema(result.schema).valid).toBe(true);

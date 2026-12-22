@@ -56,7 +56,17 @@ export const BasicInputField = (props: NodeComponentProps) => {
 
   return <FieldFrame node={node} styles={styles} error={error} required={required}>
     {(id, describedBy) => <>
-      {node.type === "textarea" ? (
+      {node.type === "color" ? (
+        <div style={{ ...fieldInputStyle(styles, error), display: "flex", alignItems: "center", gap: 12, padding: 6 }}>
+          <input {...common} id={id} name={node.category === "field" ? node.fieldName : undefined}
+            disabled={disabled || readOnly}
+            aria-describedby={describedBy} type="color" value={/^#[0-9a-fA-F]{6}$/.test(current) ? current : "#000000"}
+            onChange={(event) => emit(event.target.value)}
+            style={{ width: 48, height: 36, padding: 2, border: "1px solid #d1d5db", borderRadius: 6,
+              background: "transparent", cursor: disabled ? "not-allowed" : "pointer", flexShrink: 0 }} />
+          <span style={{ fontSize: 14, color: "#334155" }}>{node.props.showHexValue !== false ? current || "#000000" : "Choose a color"}</span>
+        </div>
+      ) : node.type === "textarea" ? (
         <textarea {...common} id={id} name={node.category === "field" ? node.fieldName : undefined}
           aria-describedby={describedBy} value={current} rows={typeof node.props.rows === "number" ? node.props.rows : 4}
           maxLength={typeof node.props.maxLength === "number" ? node.props.maxLength : undefined}
@@ -81,10 +91,14 @@ export const BasicInputField = (props: NodeComponentProps) => {
               setNumberDraft(null);
               emit(raw);
             }} style={{ ...fieldInputStyle(styles, error),
+              ...(node.type === "password" && node.props.showVisibilityToggle !== false ? { paddingRight: 48 } : {}),
               ...(node.type === "otp" ? { letterSpacing: 6, textAlign: "center" } : {}) }} />
           {node.type === "password" && node.props.showVisibilityToggle !== false && <button type="button" disabled={disabled || isBuilder}
             onClick={() => setVisible((current) => !current)} aria-label={visible ? "Hide password" : "Show password"}
-            style={{ position: "absolute", right: 8, top: 8, ...styles.slots?.toggleButton } as CSSProperties}>
+            style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)",
+              width: 34, height: 34, display: "grid", placeItems: "center", padding: 0, border: 0,
+              borderRadius: 6, background: "transparent", color: "#64748b", cursor: "pointer",
+              ...styles.slots?.toggleButton } as CSSProperties}>
             {visible ? <EyeOff size={16} style={styles.slots?.icon as CSSProperties} /> : <Eye size={16} style={styles.slots?.icon as CSSProperties} />}
           </button>}
           {node.type === "search" && node.props.showSearchIcon !== false && <Search size={16}
@@ -95,7 +109,6 @@ export const BasicInputField = (props: NodeComponentProps) => {
       )}
       {node.type === "textarea" && node.props.showCharacterCount === true && <span style={styles.slots?.counter as CSSProperties}>{current.length}</span>}
       {node.type === "range" && node.props.showValue !== false && <output htmlFor={id}>{current}</output>}
-      {node.type === "color" && node.props.showHexValue !== false && <output htmlFor={id}>{current}</output>}
     </>}
   </FieldFrame>;
 };

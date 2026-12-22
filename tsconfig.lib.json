@@ -16,6 +16,8 @@
     "exclude": [
         "src/App.tsx",
         "src/main.tsx",
+        "src/SiteEntry.tsx",
+        "src/documentation",
         "src/**/*.test.ts",
         "src/**/*.test.tsx",
         "src/**/*.spec.ts",

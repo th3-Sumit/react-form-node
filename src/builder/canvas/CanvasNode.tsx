@@ -18,6 +18,7 @@ import {
 } from "../../core/engine";
 
 import { useBuilder } from "../hooks/useBuilder";
+import { displayNodeLabel } from "../utils/displayNodeLabel";
 
 import {
   SelectionOverlay,
@@ -38,6 +39,7 @@ export const CanvasNode = ({
     state,
     registry,
     selectNode,
+    config,
   } = useBuilder();
 
   const definition = registry.get(node.type);
@@ -72,7 +74,7 @@ export const CanvasNode = ({
       nodeId: node.id,
     },
 
-    disabled: isLocked,
+    disabled: isLocked || config?.readOnly,
   });
 
   if (
@@ -144,7 +146,7 @@ export const CanvasNode = ({
         }
       }}
       tabIndex={0}
-      aria-label={`Select ${node.name ?? node.type}`}
+      aria-label={`Select ${displayNodeLabel(node)}`}
       className={[
         "rfn:relative",
         "rfn:min-w-0",
@@ -173,7 +175,7 @@ export const CanvasNode = ({
           {...attributes}
           {...listeners}
           title="Drag component"
-          aria-label={`Drag ${node.name ?? node.type}`}
+          aria-label={`Drag ${displayNodeLabel(node)}`}
           onClick={(event) => {
             event.stopPropagation();
             selectNode(node.id);

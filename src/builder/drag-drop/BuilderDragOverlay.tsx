@@ -9,6 +9,7 @@ import type {
 import { findNode } from "../../core/engine";
 
 import { useBuilder } from "../hooks/useBuilder";
+import { displayNodeLabel } from "../utils/displayNodeLabel";
 
 import {
   renderComponentIcon,
@@ -46,6 +47,7 @@ export const BuilderDragOverlay = ({
         rfn:items-center
         rfn:gap-3
         rfn:min-w-40
+        rfn:max-w-64
         rfn:px-4
         rfn:py-3
         rfn:border
@@ -65,8 +67,9 @@ export const BuilderDragOverlay = ({
 
       {renderComponentIcon(type, { size: 20, className: "rfn:text-editor-primary" })}
 
-      <span className="rfn:text-sm rfn:font-medium">
-        {node?.name ?? definition?.label ?? type}
+      <span className="rfn:flex rfn:flex-col rfn:min-w-0">
+        <strong className="rfn:text-sm rfn:truncate">{node ? displayNodeLabel(node) : definition?.label ?? type}</strong>
+        <span className="rfn:text-xs rfn:text-editor-muted">{item.kind === "palette" ? "Add to form" : "Move in form"}</span>
       </span>
     </div>
   );

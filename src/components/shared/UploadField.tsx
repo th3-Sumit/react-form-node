@@ -6,6 +6,7 @@ import type { NodeComponentProps } from "../../core/registry";
 import type { UploadedFileReference } from "../../adapters/upload";
 import { matchesAcceptedFile } from "../../adapters/upload/upload.utils";
 import { FieldFrame } from "./FieldFrame";
+import { UploadCloud } from "lucide-react";
 
 const readReferences = (value: NodeComponentProps["value"]): UploadedFileReference[] => {
   const items = Array.isArray(value) ? value : value ? [value] : [];
@@ -21,6 +22,7 @@ export const UploadField = ({ node, mode, styles, value, error, required, disabl
   onUpload, onUploadStatus }: NodeComponentProps) => {
   const [uploadError, setUploadError] = useState("");
   const [pending, setPending] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [retryFiles, setRetryFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const controller = useRef<AbortController | null>(null);
@@ -86,12 +88,25 @@ export const UploadField = ({ node, mode, styles, value, error, required, disabl
     event.target.value = "";
   };
   return <FieldFrame node={node} styles={styles} error={error ?? uploadError} required={required}>
-    {(id, describedBy) => <div style={{ border: "1px dashed #d1d5db", padding: 12, ...styles.slots?.dropzone } as CSSProperties}>
+    {(id, describedBy) => <div style={{ minWidth: 0, padding: 14, border: `1px dashed ${error || uploadError ? "#dc2626" : "#cbd5e1"}`,
+      borderRadius: 10, background: "#f8fafc", ...styles.slots?.dropzone } as CSSProperties}>
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 12, minHeight: 48,
+        padding: "8px 10px", borderRadius: 7, background: "#fff",
+        outline: focused ? "2px solid #0d9488" : undefined, outlineOffset: 2,
+        ...styles.slots?.uploadButton } as CSSProperties}>
+        <UploadCloud size={23} aria-hidden="true" style={{ color: "#0d9488", flexShrink: 0 }} />
+        <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+          <strong style={{ color: "#0f766e", fontSize: 14 }}>{multiple ? "Choose files" : "Choose a file"}</strong>
+          <span style={{ color: "#64748b", fontSize: 12 }}>Browse from your device</span>
+        </span>
       <input id={id} type="file" disabled={disabled || isBuilder || pending || node.props.readOnly === true}
-        onFocus={() => { if (!isBuilder) onEvent?.("focus"); }}
-        onBlur={() => { if (!isBuilder) onEvent?.("blur"); }}
+        onFocus={() => { setFocused(true); if (!isBuilder) onEvent?.("focus"); }}
+        onBlur={() => { setFocused(false); if (!isBuilder) onEvent?.("blur"); }}
+        aria-label={node.props.showLabel === false ? String(node.props.label ?? node.name ?? "Upload file") : undefined}
         aria-describedby={describedBy} accept={String(node.props.accept ?? "")}
-        multiple={multiple} onChange={chooseFiles} style={styles.slots?.uploadButton as CSSProperties} />
+        multiple={multiple} onChange={chooseFiles} style={{ position: "absolute", inset: 0, width: "100%", height: "100%",
+          opacity: 0, cursor: disabled || isBuilder ? "not-allowed" : "pointer" } as CSSProperties} />
+      </div>
       {pending && <p role="status">Uploading… <button type="button" onClick={() => {
         generation.current++; controller.current?.abort(); setPending(false); onUploadStatus?.(node.id, "idle");
       }}>Cancel</button></p>}
@@ -99,14 +114,17 @@ export const UploadField = ({ node, mode, styles, value, error, required, disabl
       {node.type === "imageUpload" && previews.map((src) => <img key={src} src={src} alt="Pending upload preview"
         style={{ maxWidth: 120, maxHeight: 120, ...styles.slots?.preview } as CSSProperties} />)}
       {references.map((item, index) => <div key={item.id ?? `${item.name}:${index}`}
-        style={{ display: "flex", alignItems: "center", gap: 8, ...styles.slots?.fileItem } as CSSProperties}>
+        style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, padding: "9px 10px",
+          marginTop: 8, border: "1px solid #e2e8f0", borderRadius: 7, background: "#fff",
+          ...styles.slots?.fileItem } as CSSProperties}>
         {node.type === "imageUpload" && item.url && <img src={item.url} alt={item.name} style={{ maxWidth: 80, maxHeight: 80, ...styles.slots?.preview } as CSSProperties} />}
-        <span>{item.name}</span>
-        {!isBuilder && !disabled && <button type="button" aria-label={`Remove ${item.name}`} onClick={() => {
+        <span style={{ minWidth: 0, flex: 1, overflowWrap: "anywhere", fontSize: 13 }}>{item.name}</span>
+        {!isBuilder && !disabled && node.props.readOnly !== true && <button type="button" aria-label={`Remove ${item.name}`} onClick={() => {
           generation.current++; controller.current?.abort(); setPending(false); onUploadStatus?.(node.id, "idle");
           commit(references.filter((_, position) => position !== index));
           onEvent?.("fileRemove");
-        }} style={styles.slots?.removeButton as CSSProperties}>Remove</button>}
+        }} style={{ border: 0, background: "transparent", color: "#b42318", cursor: "pointer",
+          fontSize: 13, ...styles.slots?.removeButton } as CSSProperties}>Remove</button>}
       </div>)}
     </div>}
   </FieldFrame>;

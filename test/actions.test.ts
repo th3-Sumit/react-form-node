@@ -86,8 +86,8 @@ describe("action engine", () => {
     const renamed = renameFieldReferences(configured, "other", "renamed");
     expect(renamed.nodes[0].events?.change?.[0].payload?.fieldName).toBe("renamed");
     const duplicated = duplicateNode(configured, "name").node;
-    expect(duplicated.category === "field" && duplicated.fieldName).toBe("name_copy");
-    expect(duplicated.events?.change?.[0].validationScope).toEqual({ type: "fields", fields: ["name_copy"] });
+    expect(duplicated.category === "field" && duplicated.fieldName).toBe("name1");
+    expect(duplicated.events?.change?.[0].validationScope).toEqual({ type: "fields", fields: ["name1"] });
     expect(validateSchema({ ...configured, nodes: [configured.nodes[0]], events: { mount: [{ id: "first", type: "reset" }] } }).valid).toBe(false);
   });
 });

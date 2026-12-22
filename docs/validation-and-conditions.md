@@ -2,6 +2,14 @@
 
 Use the builder's **Validation** tab on a field to add, order, disable, or edit rules. Rules supported by the field's component appear in the picker. Use **Conditions** on any component to add show, hide, enable, or disable rules; fields also support require and optional. Groups can nest with AND/OR logic. Form settings control the validation mode and whether hidden fields are validated or submitted.
 
+## Built-in rule and condition types
+
+The public `BuiltInValidationType` union includes `required`, `minLength`, `maxLength`, `min`, `max`, `email`, `url`, `pattern`, `length`, `integer`, `checked`, `allowedOption`, `minSelections`, `maxSelections`, `date`, `minDate`, `maxDate`, `time`, `minTime`, `maxTime`, `dateTime`, `minDateTime`, `maxDateTime`, `dateRange`, `minFiles`, `maxFiles`, `maxFileSize`, `fileTypes`, `color`, `signature`, `matchesField`, and `custom`. Each component advertises applicable rules through registry metadata. A rule stores `id`, `type`, optional `value`, optional `message`, and optional `enabled`.
+
+Validation mode is `onSubmit`, `onBlur`, or `onChange`. Submission always validates. Hidden and disabled fields are skipped by default; `settings.validateHiddenFields` changes hidden-field validation. Custom messages override defaults for a rule.
+
+Condition effects are `show`, `hide`, `enable`, `disable`, `require`, and `optional`. Built-in operators include `equals`, `notEquals`, `greaterThan`, `greaterThanOrEqual`, `lessThan`, `lessThanOrEqual`, `contains`, `notContains`, `in`, `notIn`, `isEmpty`, `isNotEmpty`, `startsWith`, `endsWith`, `containsAny`, and `containsAll`. A `ConditionGroup` combines conditions or nested groups using `and` or `or`.
+
 ```tsx
 import { FormBuilder, FormRenderer } from "react-form-node";
 

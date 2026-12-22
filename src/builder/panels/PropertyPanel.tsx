@@ -25,8 +25,17 @@ import { ConditionProperties } from "../properties/ConditionProperties";
 import { ActionProperties } from "../properties/ActionProperties";
 
 import { renderComponentIcon } from "../utils/componentIcons";
+import { displayNodeLabel } from "../utils/displayNodeLabel";
 
 type PropertyTab = "general" | "style" | "validation" | "conditions" | "actions" | "schema";
+
+const PropertyError = ({ message }: { message: string }) => {
+  const duplicate = message.includes("Duplicate field name") || message.includes("Duplicate collection field name");
+  return <div role="alert" className="rfn:mb-4 rfn:rounded-editor rfn:border rfn:border-solid rfn:border-red-200 rfn:bg-red-50 rfn:p-3 rfn:text-sm rfn:text-red-800">
+    <strong className="rfn:block rfn:mb-1">{duplicate ? "Field key already in use" : "Couldn't save this change"}</strong>
+    <span>{duplicate ? "Choose a different field key. Each field needs a unique key for its saved answers." : message}</span>
+  </div>;
+};
 
 const propertyTabs = [
   {
@@ -74,7 +83,7 @@ export const PropertyPanel = () => {
   if (!selectedNode) {
     return (
       <Panel title="Properties" position="right">
-        {lastError && <p role="alert" className="rfn:text-xs rfn:text-red-600">{lastError}</p>}
+        {lastError && <PropertyError message={lastError} />}
         <FormProperties />
       </Panel>
     );
@@ -82,7 +91,7 @@ export const PropertyPanel = () => {
 
   return (
     <Panel title="Properties" position="right">
-      {lastError && <p role="alert" className="rfn:text-xs rfn:text-red-600">{lastError}</p>}
+      {lastError && <PropertyError message={lastError} />}
       {/* Selected component information */}
       <div
         className="
@@ -99,7 +108,7 @@ export const PropertyPanel = () => {
 
         <div className="rfn:min-w-0 rfn:flex-1">
           <div className="rfn:font-medium rfn:truncate">
-            {selectedNode.name ?? selectedNode.type}
+            {displayNodeLabel(selectedNode)}
           </div>
 
           <div className="rfn:text-xs rfn:text-editor-muted rfn:capitalize">

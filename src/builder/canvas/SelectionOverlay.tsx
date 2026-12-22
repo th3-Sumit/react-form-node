@@ -12,6 +12,7 @@ import type { AnyFormNode } from "../../types";
 import { getParentNode } from "../../core/engine";
 
 import { useBuilder } from "../hooks/useBuilder";
+import { displayNodeLabel } from "../utils/displayNodeLabel";
 
 interface SelectionOverlayProps {
   node: AnyFormNode;
@@ -58,7 +59,7 @@ export const SelectionOverlay = ({
       >
         {node.locked && <Lock size={12} />}
 
-        {node.name ?? node.type}
+        {displayNodeLabel(node)}
       </span>
 
       <div className="rfn:flex rfn:items-center rfn:gap-1">

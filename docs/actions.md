@@ -1,6 +1,6 @@
 # Actions and events
 
-Phase 9 adds ordered actions to component and form events. A saved form contains JSON configuration only. The application supplies custom handlers, upload handlers, and submission callbacks when it renders the form.
+The library runs ordered actions on component and form events. A saved form contains JSON configuration only. The application supplies custom handlers, upload handlers, and submission callbacks when it renders the form.
 
 ## Configure a form
 
@@ -60,10 +60,10 @@ Each event contains an ordered action array. Form events use `schema.events`; co
 }
 ```
 
-Built-in actions: `submit`, `reset`, `validate`, `setValue`, `setValues`, `clearValue`, `setError`, `clearError`, `focusField`, and `setFieldOptions`. `custom` calls a named application handler. `nextStep`, `previousStep`, and `goToStep` return `unsupported` until a step runtime exists. `setFieldOptions` overrides choice options for the current renderer instance; reset clears the override. For example, its payload can be `{ "fieldName": "city", "options": [{ "id": "ny", "label": "New York", "value": "NY" }] }`.
+Built-in actions: `submit`, `reset`, `validate`, `setValue`, `setValues`, `clearValue`, `setError`, `clearError`, `focusField`, `setFieldOptions`, `reloadDataSource`, `clearDataSourceOptions`, `nextStep`, `previousStep`, and `goToStep`. `custom` calls a named application handler. Step actions navigate multi-step forms. `setFieldOptions` overrides choice options for the current renderer instance; reset clears the override. For example, its payload can be `{ "fieldName": "city", "options": [{ "id": "ny", "label": "New York", "value": "NY" }] }`.
 
 Actions run in order. A failed action stops the sequence unless `continueOnError` is true. Validation failure always stops the sequence. `when` uses the same condition group format as conditional visibility. Programmatic value changes do not fire component change events. Existing buttons with `buttonType: "submit"` or `"reset"` continue to work when no click actions are configured.
 
 The renderer ref exposes `executeActions`, `getActionState`, `setFieldOptions`, and `clearFieldOptions`, alongside the existing form methods. `onActionStart`, `onActionComplete`, and `onActionError` provide execution results. Custom handlers receive the current values, a cancellation signal, and safe form methods. Long-running handlers should pass `signal` to network requests and check it before using external side effects.
 
-Form events are `mount`, `submit`, `submitSuccess`, `submitError`, and `reset`. `stepChange` is reserved for future step support. Component events are `click`, `change`, `blur`, `focus`, `uploadSuccess`, `uploadError`, and `fileRemove` (depending on component support).
+Form events are `mount`, `submit`, `submitSuccess`, `submitError`, `reset`, `stepLeave`, `stepEnter`, and `stepChange`. Component events are `click`, `change`, `blur`, `focus`, `uploadSuccess`, `uploadError`, and `fileRemove` (depending on component support).

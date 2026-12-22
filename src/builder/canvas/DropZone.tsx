@@ -17,6 +17,7 @@ import {
 } from "../drag-drop/validateDrop";
 
 import { useBuilder } from "../hooks/useBuilder";
+import { isComponentAvailable } from "../config";
 
 interface DropZoneProps {
   parentId: NodeId | null;
@@ -31,7 +32,7 @@ export const DropZone = ({
   empty = false,
   label = "Drop component here",
 }: DropZoneProps) => {
-  const { state, registry } = useBuilder();
+  const { state, registry, config } = useBuilder();
 
   const {
     activeItem,
@@ -53,8 +54,8 @@ export const DropZone = ({
       )
     : { allowed: false };
 
-  const isAllowed =
-    isDragging && validation.allowed;
+  const isAllowed = isDragging && validation.allowed && !config?.readOnly &&
+    (activeItem?.kind !== "palette" || isComponentAvailable(activeItem.componentType, config));
 
   const { setNodeRef, isOver } = useDroppable({
     id: JSON.stringify([
@@ -78,7 +79,7 @@ export const DropZone = ({
           "rfn:items-center",
           "rfn:justify-center",
           "rfn:gap-2",
-          "rfn:min-h-24",
+          isDragging ? "rfn:min-h-28" : "rfn:min-h-24",
           "rfn:p-4",
           "rfn:border",
           "rfn:border-dashed",
@@ -87,8 +88,9 @@ export const DropZone = ({
           "rfn:transition-colors",
 
           isActive
-            ? "rfn:border-editor-primary rfn:bg-editor-selection rfn:text-editor-primary"
-            : "rfn:border-editor-border rfn:text-editor-muted",
+            ? "rfn:border-editor-primary rfn:bg-editor-selection rfn:text-editor-primary rfn:shadow-sm"
+            : isAllowed ? "rfn:border-editor-primary rfn:bg-editor-background rfn:text-editor-primary" :
+              "rfn:border-editor-border rfn:text-editor-muted",
         ].join(" ")}
       >
         <Plus size={20} />
@@ -105,6 +107,7 @@ export const DropZone = ({
   return (
     <div
       ref={setNodeRef}
+      aria-label={isActive ? "Drop component here" : undefined}
       className={[
         "rfn:relative",
         "rfn:w-full",
@@ -113,7 +116,7 @@ export const DropZone = ({
         "rfn:justify-center",
 
         isDragging
-          ? "rfn:h-5"
+          ? "rfn:h-7"
           : "rfn:h-1",
 
         isAllowed
@@ -121,27 +124,16 @@ export const DropZone = ({
           : "rfn:opacity-0",
       ].join(" ")}
     >
-      <div
-        className={[
-          "rfn:w-full",
-          "rfn:rounded-full",
-
-          isActive
-            ? "rfn:h-1 rfn:bg-editor-primary"
-            : "rfn:h-px rfn:bg-editor-border",
-        ].join(" ")}
-      />
+      <div className={[
+        "rfn:w-full", "rfn:rounded-full", "rfn:transition-all",
+        isActive ? "rfn:h-2 rfn:bg-editor-primary rfn:shadow-sm" :
+          "rfn:h-0.5 rfn:bg-editor-border",
+      ].join(" ")} />
 
       {isActive && (
-        <span
-          className="
-            rfn:absolute
-            rfn:left-0
-            rfn:size-2
-            rfn:rounded-full
-            rfn:bg-editor-primary
-          "
-        />
+        <span className="rfn:absolute rfn:right-1 rfn:bottom-4 rfn:rounded-editor rfn:bg-editor-primary rfn:px-2 rfn:py-0.5 rfn:text-xs rfn:text-editor-primary-foreground rfn:shadow-sm">
+          Drop here
+        </span>
       )}
     </div>
   );

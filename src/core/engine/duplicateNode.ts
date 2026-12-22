@@ -58,12 +58,12 @@ export const duplicateNode = (
   const generateFieldName = (
     originalName: string
   ): string => {
-    let name = `${originalName}_copy`;
+    let name = `${originalName}1`;
 
     let count = 2;
 
     while (existingFieldNames.has(name)) {
-      name = `${originalName}_copy_${count}`;
+      name = `${originalName}${count}`;
       count++;
     }
 

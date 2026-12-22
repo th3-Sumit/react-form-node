@@ -49,6 +49,7 @@ import {
 import { validateDrop } from "../drag-drop/validateDrop";
 import { convertFormMode } from "../../core/steps";
 import { isComponentAvailable } from "../config";
+import { uniqueFieldKey } from "../utils/fieldKeys";
 
 import {
   createDefaultRegistry,
@@ -209,10 +210,10 @@ export const BuilderProvider = ({
       const validation = validateDrop(state.schema, registry,
         { kind: "palette", componentType: type }, { kind: "insertion", parentId, index });
       if (!validation.allowed) throw new Error(validation.reason ?? "Cannot add component.");
-      const node = createNodeFromRegistry(
-        registry,
-        type,
-      );
+      const definition = registry.get(type);
+      const label = String(definition?.defaultProps.label ?? definition?.label ?? type);
+      const node = createNodeFromRegistry(registry, type,
+        definition?.category === "field" ? { fieldName: uniqueFieldKey(state.schema, label) } : {});
 
       const schema = addNode(
         state.schema,
