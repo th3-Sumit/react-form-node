@@ -16,7 +16,9 @@ export const SimpleLayout = ({ node, styles, children, mode }: NodeComponentProp
       ...(mode === "builder" ? { outline: "1px dashed #d1d5db" } : {}) } as CSSProperties} />;
   }
   const isRow = node.props.direction === "row";
+  const alignment = node.props.alignment === "center" ? "center" : node.props.alignment === "right" ? "flex-end" : "flex-start";
   return <div style={{ display: "flex", flexDirection: isRow ? "row" : "column",
+    ...(node.type === "buttonGroup" ? { justifyContent: alignment, alignItems: isRow ? undefined : alignment } : {}),
     flexWrap: node.props.wrap === true ? "wrap" : "nowrap", gap: 12, width: "100%",
     minHeight: 32, ...styles.root, ...styles.slots?.content } as CSSProperties}>{children}</div>;
 };

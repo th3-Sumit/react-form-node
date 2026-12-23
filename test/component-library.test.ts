@@ -12,10 +12,10 @@ import { resolveNodeStyles } from "../src/core/theme";
 describe("complete component catalogue", () => {
   const registry = createDefaultRegistry();
 
-  it("registers 49 unique, renderable components", () => {
+  it("registers 50 unique, renderable components", () => {
     const definitions = registry.getAll();
-    expect(definitions).toHaveLength(49);
-    expect(new Set(definitions.map((definition) => definition.type)).size).toBe(49);
+    expect(definitions).toHaveLength(50);
+    expect(new Set(definitions.map((definition) => definition.type)).size).toBe(50);
     for (const definition of definitions) {
       const node = createNodeFromRegistry(registry, definition.type);
       const markup = renderToStaticMarkup(createElement(definition.component, {
@@ -32,13 +32,24 @@ describe("complete component catalogue", () => {
   });
 
   it("clones array and object field defaults independently", () => {
-    for (const type of ["multiSelect", "checkboxGroup", "dateRange"]) {
+    for (const type of ["multiSelect", "checkboxGroup", "tags", "dateRange"]) {
       const first = createNodeFromRegistry(registry, type);
       const second = createNodeFromRegistry(registry, type);
       if (first.category !== "field" || second.category !== "field") throw new Error("Expected field nodes");
       expect(first.defaultValue).toEqual(second.defaultValue);
       expect(first.defaultValue).not.toBe(second.defaultValue);
     }
+  });
+
+  it("renders tag values as removable chips without adding a hash prefix", () => {
+    const definition = registry.get("tags")!;
+    const node = createNodeFromRegistry(registry, "tags", { fieldName: "skills" });
+    const html = renderToStaticMarkup(createElement(definition.component, {
+      node, mode: "renderer", styles: {}, value: ["React", "TypeScript"],
+    }));
+    expect(html).toContain("React");
+    expect(html).toContain("Remove React");
+    expect(html).not.toContain("#React");
   });
 
   it("preserves typed option values and rejects executable URLs", () => {

@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { createDefaultRegistry, createNodeFromRegistry } from "../src/core/registry";
 import { createSchema } from "../src/core/schema";
 import { duplicateNode, updateNode } from "../src/core/engine";
-import { fieldKeyFromLabel, isLabelDerivedKey, uniqueFieldKey } from "../src/builder/utils/fieldKeys";
+import { assignReadableKeys, fieldKeyFromLabel, isLabelDerivedKey, uniqueFieldKey } from "../src/builder/utils/fieldKeys";
+import { formatDateValue } from "../src/components/shared/formatDateValue";
 
 describe("field presentation and keys", () => {
   const registry = createDefaultRegistry();
@@ -32,5 +33,20 @@ describe("field presentation and keys", () => {
     }));
     expect(html).toMatch(/<img[^>]+width:100%/);
     expect(html).toMatch(/<img[^>]+height:auto/);
+  });
+
+  it("gives address children readable unique keys when inserted in a form", () => {
+    const existing = createNodeFromRegistry(registry, "text", { fieldName: "address_line_1" });
+    const schema = { ...createSchema(), nodes: [existing] };
+    const address = assignReadableKeys(schema, createNodeFromRegistry(registry, "address"));
+    expect(address.children?.map((node) => node.category === "field" ? node.fieldName : "")).toEqual([
+      "address_line_11", "address_line_2", "city", "state_province", "country", "postal_pin_code",
+    ]);
+  });
+
+  it("formats date displays without changing their ISO values", () => {
+    expect(formatDateValue("2026-12-18", "dd/mm/yyyy")).toBe("18/12/2026");
+    expect(formatDateValue("2026-12-18T09:30", "mm/dd/yyyy")).toBe("12/18/2026 09:30");
+    expect(formatDateValue("invalid", "dd/mm/yyyy")).toBe("invalid");
   });
 });

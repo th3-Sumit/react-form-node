@@ -6,6 +6,7 @@ import { Eye, EyeOff, Search } from "lucide-react";
 import type { NodeComponentProps } from "../../core/registry";
 import { FieldFrame } from "./FieldFrame";
 import { fieldInputStyle } from "./fieldInputStyle";
+import { formatDateValue } from "./formatDateValue";
 
 const inputTypes: Record<string, string> = {
   number: "number", password: "password", phone: "tel", url: "url", search: "search",
@@ -108,6 +109,10 @@ export const BasicInputField = (props: NodeComponentProps) => {
         </div>
       )}
       {node.type === "textarea" && node.props.showCharacterCount === true && <span style={styles.slots?.counter as CSSProperties}>{current.length}</span>}
+      {(node.type === "date" || node.type === "datetime") && current && node.props.displayFormat &&
+        <output htmlFor={id} style={{ display: "block", marginTop: 5, fontSize: 12, color: "#64748b" }}>
+          Selected: {formatDateValue(current, node.props.displayFormat)}
+        </output>}
       {node.type === "range" && node.props.showValue !== false && <output htmlFor={id}>{current}</output>}
     </>}
   </FieldFrame>;

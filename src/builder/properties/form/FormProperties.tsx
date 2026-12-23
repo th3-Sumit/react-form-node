@@ -33,13 +33,13 @@ export const FormProperties = () => {
         </div>
       </div>
       <ResponsiveScope />
-      <div className="rfn:grid rfn:grid-cols-2 rfn:gap-1 rfn:p-1 rfn:bg-editor-background rfn:rounded-editor">
+      <nav aria-label="Form properties" className="rfn-property-tabs">
         {tabs.map(({ value, label, icon: Icon }) => (
-          <Button key={value} type="button" size="sm" variant={tab === value ? "primary" : "ghost"} aria-pressed={tab === value} onClick={() => setTab(value)} className="rfn:min-w-0 rfn:px-1 rfn:gap-1 rfn:justify-center">
+          <Button key={value} type="button" size="sm" variant={tab === value ? "primary" : "ghost"} aria-pressed={tab === value} onClick={() => setTab(value)} className="rfn-property-tab">
             <Icon size={13} className="rfn:shrink-0" /><span className="rfn:text-xs">{label}</span>
           </Button>
         ))}
-      </div>
+      </nav>
       {tab === "general" && <><FormGeneralProperties /><BreakpointSettings /></>}
       {tab === "appearance" && (state.responsiveScope === "device" ? <ResponsiveFormProperties /> : <FormAppearanceProperties />)}
       {tab === "behavior" && <FormBehaviorProperties />}

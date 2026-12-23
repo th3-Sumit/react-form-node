@@ -83,6 +83,7 @@ export const CanvasNode = ({
   ) {
     return (
       <div
+        data-node-id={node.id}
         onClick={(event) => {
           event.stopPropagation();
           selectNode(node.id);

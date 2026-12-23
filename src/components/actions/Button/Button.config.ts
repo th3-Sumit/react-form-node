@@ -111,6 +111,8 @@ export const buttonDefinition: ComponentDefinition = {
     ] },
     { key: "iconPosition", label: "Icon position", type: "select", group: "Appearance", responsive: true,
       options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }] },
+    { key: "alignment", label: "Button position", type: "select", group: "Layout", responsive: true,
+      options: [{ label: "Left", value: "left" }, { label: "Center", value: "center" }, { label: "Right", value: "right" }] },
   ],
 
   styleSlots: [{ key: "label", label: "Label" }, { key: "icon", label: "Icon" }],

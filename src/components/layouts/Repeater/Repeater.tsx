@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { NodeComponentProps } from "../../../core/registry";
 import type { AnyFormNode, FieldNode, JsonObject, JsonValue } from "../../../types";
@@ -40,6 +41,16 @@ export const Repeater = ({ node, mode, styles, children, disabled }: NodeCompone
   const max = Math.max(min, Number(node.props.maxItems ?? 100));
   const canChange = !disabled && !form?.disabled && !form?.readOnly;
   const update = (next: JsonObject[]) => form?.setValue(name, next);
+  const move = (index: number, offset: -1 | 1) => {
+    const next = [...rows];
+    [next[index], next[index + offset]] = [next[index + offset], next[index]];
+    setIds((old) => {
+      const copy = [...old];
+      [copy[index], copy[index + offset]] = [copy[index + offset], copy[index]];
+      return copy;
+    });
+    update(next);
+  };
   const style = { display: "grid", gap: 12, minWidth: 0, ...styles.root } as CSSProperties;
 
   if (mode === "builder") return <section style={style}>
@@ -59,25 +70,26 @@ export const Repeater = ({ node, mode, styles, children, disabled }: NodeCompone
         const next = rows.map((item, position) => position === index ? { ...item, [fieldName]: fieldValue } : item);
         update(next);
       },
-    }}><div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 16, display: "grid", gap: 12 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+    }}><div className="rfn-repeater-record" style={{ display: "grid", gap: 12 }}>
+      <div className="rfn-repeater-header">
         <strong>{String(node.props.itemLabel ?? "Item")} {index + 1}</strong>
-        <div style={{ display: "flex", gap: 6 }}>
-          {node.props.allowReorder !== false && index > 0 && <button type="button" disabled={!canChange}
-            onClick={() => {
-              const next = [...rows]; [next[index - 1], next[index]] = [next[index], next[index - 1]];
-              setIds((old) => { const copy = [...old]; [copy[index - 1], copy[index]] = [copy[index], copy[index - 1]]; return copy; });
-              update(next);
-            }}>Move up</button>}
+        <div className="rfn-repeater-actions">
+          {node.props.allowReorder !== false && index > 0 && <button type="button" className="rfn-repeater-button"
+            aria-label={`Move ${String(node.props.itemLabel ?? "Item")} ${index + 1} up`} title="Move up"
+            disabled={!canChange} onClick={() => move(index, -1)}><ArrowUp size={15} aria-hidden="true" /></button>}
+          {node.props.allowReorder !== false && index < rows.length - 1 && <button type="button" className="rfn-repeater-button"
+            aria-label={`Move ${String(node.props.itemLabel ?? "Item")} ${index + 1} down`} title="Move down"
+            disabled={!canChange} onClick={() => move(index, 1)}><ArrowDown size={15} aria-hidden="true" /></button>}
           {node.props.allowRemove !== false && rows.length > min && <button type="button" disabled={!canChange}
+            className="rfn-repeater-button rfn-repeater-button--danger"
             onClick={() => { setIds((old) => old.filter((_, position) => position !== index)); update(rows.filter((_, position) => position !== index)); }}>
-              {String(node.props.removeLabel ?? "Remove")}</button>}
+              <Trash2 size={15} aria-hidden="true" />{String(node.props.removeLabel ?? "Remove")}</button>}
         </div>
       </div>
       {children}
     </div></RepeaterRecordContext.Provider>)}
-    {node.props.allowAdd !== false && rows.length < max && <button type="button" disabled={!canChange}
+    {node.props.allowAdd !== false && rows.length < max && <button type="button" disabled={!canChange} className="rfn-repeater-button rfn-repeater-button--primary"
       onClick={() => { setIds((old) => [...old, crypto.randomUUID()]); update([...rows, defaultRecord(node.children ?? [])]); }}
-      style={{ justifySelf: "start" }}>{String(node.props.addLabel ?? "Add item")}</button>}
+      style={{ justifySelf: "start" }}><Plus size={16} aria-hidden="true" />{String(node.props.addLabel ?? "Add item")}</button>}
   </section>;
 };

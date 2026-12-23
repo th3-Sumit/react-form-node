@@ -127,11 +127,11 @@ export const SelectionField = ({ node, mode, styles, value, error, required, dis
       const columns = typeof node.props.columns === "number" ? Math.max(1, Math.floor(node.props.columns)) : 1;
       return <div role={isRadio ? "radiogroup" : "group"} aria-label={label} aria-describedby={describedBy}
         style={columns > 1 ? { display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 8 } :
-          { display: "flex", flexDirection: orientation, gap: 8 }}>
+          { display: "flex", flexDirection: orientation, flexWrap: orientation === "row" ? "wrap" : "nowrap", gap: 12 }}>
         {options.map((option) => {
           const checked = isRadio ? value !== null && value !== undefined && optionKey(value as OptionValue) === optionKey(option.value) :
             selected.some((item) => optionKey(item) === optionKey(option.value));
-          return <label key={option.id} style={{ display: "flex", alignItems: "center", gap: 8, ...styles.slots?.option } as CSSProperties}>
+          return <label key={option.id} style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, ...styles.slots?.option } as CSSProperties}>
             <input type={isRadio ? "radio" : "checkbox"} name={isRadio ? id : undefined} value={optionKey(option.value)}
               onFocus={() => { if (!isBuilder) onEvent?.("focus"); }}
               onBlur={() => { if (!isBuilder) onEvent?.("blur"); }}

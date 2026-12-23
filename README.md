@@ -31,7 +31,7 @@ function Forms() {
 
 `onSave` receives a form schema. `onSubmit` receives values keyed by field name. Your application saves both. Pass a saved schema as `initialSchema` to the builder or `schema` to the renderer.
 
-The default registry includes 49 components across basic inputs, selection, date and time, advanced fields, layouts, content, and actions. See [components](docs/components.md), [custom components](docs/custom-components.md), and [file uploads](docs/file-uploads.md).
+The default registry includes 50 components across basic inputs, selection, date and time, advanced fields, layouts, content, and actions. See [components](docs/components.md), [custom components](docs/custom-components.md), and [file uploads](docs/file-uploads.md).
 
 ## Development
 

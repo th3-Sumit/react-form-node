@@ -44,8 +44,8 @@ describe("Component Registry", () => {
 
     expect(registry.has("paragraph")).toBe(true);
 
-    expect(registry.getAll()).toHaveLength(49);
-    expect(new Set(registry.getAll().map((definition) => definition.type)).size).toBe(49);
+    expect(registry.getAll()).toHaveLength(50);
+    expect(new Set(registry.getAll().map((definition) => definition.type)).size).toBe(50);
     for (const definition of registry.getAll()) {
       expect(typeof definition.component).toBe("function");
       const node = createNodeFromRegistry(registry, definition.type);
@@ -67,7 +67,7 @@ describe("Component Registry", () => {
   it("filters components by category", () => {
     const registry = createDefaultRegistry();
 
-    expect(registry.getByCategory("field")).toHaveLength(27);
+    expect(registry.getByCategory("field")).toHaveLength(28);
 
     expect(registry.getByCategory("layout")).toHaveLength(12);
   });

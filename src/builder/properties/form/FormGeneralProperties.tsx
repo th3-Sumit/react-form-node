@@ -49,6 +49,16 @@ export const FormGeneralProperties = () => {
             <option value="dots">Dots</option><option value="fraction">Step count</option>
           </select>
         </label>
+        <label className="rfn:flex rfn:flex-col rfn:gap-2">Navigation button position
+          <select value={schema.settings.multiStep?.navigation?.buttonPosition ?? "default"}
+            onChange={(event) => updateForm({ settings: { multiStep: { ...schema.settings.multiStep,
+              navigation: { ...schema.settings.multiStep?.navigation,
+                buttonPosition: event.target.value === "default" ? undefined : event.target.value as "left" | "center" | "right" } } } })}
+            className="rfn:w-full rfn:p-3 rfn:border rfn:border-solid rfn:border-editor-border rfn:rounded-editor rfn:bg-editor-surface">
+            <option value="default">Default · previous left, next right</option>
+            <option value="left">Left</option><option value="center">Center</option><option value="right">Right</option>
+          </select>
+        </label>
         <label className="rfn:flex rfn:items-center rfn:justify-between">Validate before Next
           <input type="checkbox" checked={schema.settings.multiStep?.validateOnNext !== false}
             onChange={(event) => updateForm({ settings: { multiStep: { ...schema.settings.multiStep,

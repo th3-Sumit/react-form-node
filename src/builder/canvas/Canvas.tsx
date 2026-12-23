@@ -25,7 +25,6 @@ import {
 } from "../utils/getDeviceWidth";
 import { FittedDeviceFrame } from "../ui/FittedDeviceFrame";
 import { StepManager } from "./StepManager";
-import { findNodeLocation } from "../../core/engine";
 
 const deviceIcons = {
   desktop: Monitor,
@@ -48,9 +47,8 @@ export const Canvas = () => {
     deviceIcons[state.device];
   const effectiveSettings = resolveResponsiveFormSettings(state.schema.settings, state.device);
   const deviceWidth = getDeviceWidth(state.device, state.schema.settings.breakpoints);
-  const selectedPath = state.selectedNodeId ? findNodeLocation(state.schema, state.selectedNodeId)?.path : undefined;
   const activeStep = state.schema.settings.mode === "multiStep"
-    ? state.schema.nodes.find((node) => node.type === "step" && selectedPath?.includes(node.id)) ??
+    ? state.schema.nodes.find((node) => node.id === state.activeStepId && node.type === "step") ??
       state.schema.nodes.find((node) => node.type === "step") : undefined;
   const canvasNodes = activeStep ? [activeStep] : state.schema.nodes;
 

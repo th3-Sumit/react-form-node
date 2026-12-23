@@ -1,6 +1,6 @@
 # Component library
 
-The default registry contains 49 built-in component definitions. The reference pages in this section are generated from the current registry metadata, including each type, default props, editor controls, validation metadata, events, and style slots.
+The default registry contains 50 built-in component definitions. The reference pages in this section are generated from the current registry metadata, including each type, default props, editor controls, validation metadata, events, and style slots.
 
 ## Categories
 

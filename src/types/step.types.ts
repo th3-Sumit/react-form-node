@@ -17,6 +17,7 @@ export interface MultiStepSettings {
     previousLabel?: string;
     nextLabel?: string;
     submitLabel?: string;
+    buttonPosition?: "left" | "center" | "right";
   };
 }
 

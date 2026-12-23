@@ -180,10 +180,8 @@ export const FormBuilder = (props: FormBuilderProps) => {
   const presets = [...(props.extensions?.presets ?? []), ...(props.presets ?? [])];
   return (
     <BuilderProvider {...props}>
-      <BuilderDragDropProvider>
-        <BuilderContent theme={props.theme} className={props.className}
-          templates={templates} includeBuiltinTemplates={props.includeBuiltinTemplates} presets={presets} />
-      </BuilderDragDropProvider>
+      <BuilderContent theme={props.theme} className={props.className}
+        templates={templates} includeBuiltinTemplates={props.includeBuiltinTemplates} presets={presets} />
     </BuilderProvider>
   );
 };

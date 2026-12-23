@@ -1,10 +1,10 @@
 # Components
 
-The default registry contains 49 built-in components. `createDefaultRegistry()` returns a new registry for each form. Use `createNodeFromRegistry(registry, type)` to create a node with an independent copy of its defaults.
+The default registry contains 50 built-in components. `createDefaultRegistry()` returns a new registry for each form. Use `createNodeFromRegistry(registry, type)` to create a node with an independent copy of its defaults.
 
 | Sidebar group | Node types |
 | --- | --- |
-| Basic Fields | `text`, `email`, `number`, `password`, `textarea`, `phone`, `url`, `search` |
+| Basic Fields | `text`, `email`, `number`, `password`, `textarea`, `phone`, `url`, `search`, `tags` |
 | Selection Fields | `select`, `multiSelect`, `checkbox`, `checkboxGroup`, `radio`, `switch` |
 | Date & Time | `date`, `time`, `datetime`, `dateRange` |
 | Advanced Fields | `file`, `imageUpload`, `rating`, `range`, `color`, `signature`, `hidden`, `otp`, `calculated`, `address` |
@@ -24,6 +24,7 @@ The default registry contains 49 built-in components. `createDefaultRegistry()` 
 | `color` | Hex string, default `"#000000"` |
 | `select`, `radio` | Typed option value or `null` |
 | `multiSelect`, `checkboxGroup` | Array of typed option values |
+| `tags` | Array of strings, default `[]`; press Enter to add a tag |
 | `checkbox`, `switch` | Boolean, default `false` |
 | `dateRange` | `{ "start": "", "end": "" }` |
 | `file`, `imageUpload` | Uploaded file reference or an array of references when multiple |

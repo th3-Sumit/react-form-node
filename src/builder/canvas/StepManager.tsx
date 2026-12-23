@@ -10,7 +10,7 @@ export const StepManager = () => {
   return <nav aria-label="Form steps" onClick={(event) => event.stopPropagation()}
     className="rfn:flex rfn:flex-wrap rfn:items-center rfn:gap-2 rfn:mb-4">
     {steps.map((step, index) => <div key={step.id} className="rfn:flex rfn:items-center rfn:gap-1 rfn:border rfn:border-solid rfn:border-editor-border rfn:rounded-editor rfn:bg-editor-surface rfn:p-1">
-      <button type="button" aria-current={state.selectedNodeId === step.id ? "step" : undefined}
+      <button type="button" aria-current={state.activeStepId === step.id ? "step" : undefined}
         onClick={() => selectNode(step.id)} className="rfn:px-2 rfn:py-1 rfn:text-xs rfn:bg-transparent rfn:border-0 rfn:cursor-pointer">
         {index + 1}. {String(step.props.title ?? step.name ?? "Step")}
       </button>

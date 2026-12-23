@@ -54,6 +54,7 @@ export interface BuilderState {
   schema: FormSchema;
 
   selectedNodeId: NodeId | null;
+  activeStepId: NodeId | null;
 
   device: DeviceType;
   deviceSelection: "auto" | "manual";

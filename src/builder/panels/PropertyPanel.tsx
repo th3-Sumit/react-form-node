@@ -82,7 +82,7 @@ export const PropertyPanel = () => {
   // Empty selection state
   if (!selectedNode) {
     return (
-      <Panel title="Properties" position="right">
+      <Panel title="Properties" position="right" className="rfn-property-panel">
         {lastError && <PropertyError message={lastError} />}
         <FormProperties />
       </Panel>
@@ -90,7 +90,7 @@ export const PropertyPanel = () => {
   }
 
   return (
-    <Panel title="Properties" position="right">
+    <Panel title="Properties" position="right" className="rfn-property-panel">
       {lastError && <PropertyError message={lastError} />}
       {/* Selected component information */}
       <div
@@ -100,6 +100,7 @@ export const PropertyPanel = () => {
           rfn:gap-3
           rfn:p-3
           rfn:mb-4
+          rfn:border rfn:border-solid rfn:border-editor-border
           rfn:bg-editor-background
           rfn:rounded-editor
         "
@@ -120,15 +121,10 @@ export const PropertyPanel = () => {
       <ResponsiveScope />
 
       {/* Property navigation tabs */}
-      <div
+      <nav
+        aria-label="Component properties"
         className="
-          rfn:grid
-          rfn:grid-cols-2
-          rfn:gap-1
-          rfn:p-1
-          rfn:mb-5
-          rfn:bg-editor-background
-          rfn:rounded-editor
+          rfn-property-tabs
         "
       >
         {visibleTabs.map((item) => {
@@ -143,6 +139,7 @@ export const PropertyPanel = () => {
               variant={isActive ? "primary" : "ghost"}
               aria-pressed={isActive}
               onClick={() => setTab(item.value)}
+              className="rfn-property-tab"
             >
               <TabIcon
   size={14}
@@ -155,7 +152,7 @@ export const PropertyPanel = () => {
             </Button>
           );
         })}
-      </div>
+      </nav>
 
       {/* General properties */}
       {activeTab === "general" && state.responsiveScope === "device" && <ResponsiveNodeProperties node={selectedNode} tab="general" />}

@@ -11,6 +11,7 @@ export const StepNavigation = ({ part }: { part: "progress" | "buttons" }) => {
   const current = steps[index];
   if (!current) return null;
   const variant = settings?.progressVariant ?? "stepper";
+  const buttonPosition = settings?.navigation?.buttonPosition;
   const buttonStyle = { padding: "9px 16px", borderRadius: 6, border: "1px solid #cbd5e1", background: "#fff",
     color: "inherit", cursor: "pointer" };
   return <div style={{ display: "grid", gap: 20, marginBlock: 20 }}>
@@ -34,16 +35,16 @@ export const StepNavigation = ({ part }: { part: "progress" | "buttons" }) => {
         </button></li>)}
       </ol>}
     </div>}
-    {part === "buttons" && <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+    {part === "buttons" && <div style={{ display: "flex", justifyContent: buttonPosition === "left" ? "flex-start" : buttonPosition === "center" ? "center" : buttonPosition === "right" ? "flex-end" : "space-between", gap: 12, flexWrap: "wrap" }}>
       {index > 0 && settings?.navigation?.showPrevious !== false && <button type="button"
         disabled={state.isNavigating || form.isSubmitting} style={buttonStyle} onClick={() => void form.previousStep()}>
         {String(form.schema.nodes.find((node) => node.id === current.id)?.props.previousLabel ?? settings?.navigation?.previousLabel ?? "Previous")}
       </button>}
       {index < steps.length - 1 && settings?.navigation?.showNext !== false && <button type="button"
-        disabled={state.isNavigating || form.isSubmitting} style={{ ...buttonStyle, marginInlineStart: "auto", background: "var(--rfn-primary-color, #0d9488)", color: "#fff" }}
+        disabled={state.isNavigating || form.isSubmitting} style={{ ...buttonStyle, marginInlineStart: buttonPosition ? undefined : "auto", background: "var(--rfn-primary-color, #0d9488)", color: "#fff" }}
         onClick={() => void form.nextStep()}>{String(form.schema.nodes.find((node) => node.id === current.id)?.props.nextLabel ?? settings?.navigation?.nextLabel ?? "Next")}</button>}
       {index === steps.length - 1 && settings?.navigation?.showSubmit !== false && <button type="submit"
-        disabled={state.isNavigating || form.isSubmitting} style={{ ...buttonStyle, marginInlineStart: "auto", background: "var(--rfn-primary-color, #0d9488)", color: "#fff" }}>
+        disabled={state.isNavigating || form.isSubmitting} style={{ ...buttonStyle, marginInlineStart: buttonPosition ? undefined : "auto", background: "var(--rfn-primary-color, #0d9488)", color: "#fff" }}>
         {String(form.schema.nodes.find((node) => node.id === current.id)?.props.submitLabel ?? settings?.navigation?.submitLabel ?? "Submit")}
       </button>}
     </div>}

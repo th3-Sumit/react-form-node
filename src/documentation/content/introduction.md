@@ -6,7 +6,7 @@ React Form Node is a schema-driven form builder and renderer for React. Build a 
 
 - `FormBuilder` for designing forms, editing properties, previewing devices, and saving schemas.
 - `FormRenderer` for values, validation, conditions, submission, steps, uploads, and actions.
-- A component registry with 49 built-in fields, layouts, content blocks, and actions.
+- A component registry with 50 built-in fields, layouts, content blocks, and actions.
 - Public core utilities, headless hooks, templates, presets, and extension points.
 
 Your application owns persistence, authentication, API calls, submitted responses, and server-side validation. The library does not include a backend.

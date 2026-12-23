@@ -5,7 +5,7 @@ describe("documentation catalog", () => {
   it("keeps routes unique and documents every registered component", () => {
     expect(new Set(docsPages.map((page) => page.path)).size).toBe(docsPages.length);
     expect(docsPages.filter((page) => page.component)).toHaveLength(registryDefinitions.length);
-    expect(registryDefinitions).toHaveLength(49);
+    expect(registryDefinitions).toHaveLength(50);
     expect(docsPages.filter((page) => page.template)).toHaveLength(builtInTemplates.length);
     expect(builtInTemplates).toHaveLength(11);
     expect(docsPages.find((page) => page.path === "/docs/components/text")?.component?.type).toBe("text");

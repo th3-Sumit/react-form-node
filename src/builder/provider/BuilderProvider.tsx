@@ -49,7 +49,7 @@ import {
 import { validateDrop } from "../drag-drop/validateDrop";
 import { convertFormMode } from "../../core/steps";
 import { isComponentAvailable } from "../config";
-import { uniqueFieldKey } from "../utils/fieldKeys";
+import { assignReadableKeys, uniqueFieldKey } from "../utils/fieldKeys";
 
 import {
   createDefaultRegistry,
@@ -199,7 +199,7 @@ export const BuilderProvider = ({
       if (!isComponentAvailable(type, config)) throw new Error(`Component "${type}" is unavailable for new insertion.`);
       const selectedPath = state.selectedNodeId ? findNodeLocation(state.schema, state.selectedNodeId)?.path : undefined;
       const selectedStepId = state.schema.nodes.find((node) => node.type === "step" &&
-        selectedPath?.includes(node.id))?.id ?? state.schema.nodes.find((node) => node.type === "step")?.id;
+        selectedPath?.includes(node.id))?.id ?? state.activeStepId ?? state.schema.nodes.find((node) => node.type === "step")?.id;
       const placement = type === "step" && state.schema.settings.mode === "multiStep"
         ? { parentId: null, index: state.schema.nodes.length }
         : state.schema.settings.mode === "multiStep" && destination.parentId === undefined && selectedStepId
@@ -212,8 +212,9 @@ export const BuilderProvider = ({
       if (!validation.allowed) throw new Error(validation.reason ?? "Cannot add component.");
       const definition = registry.get(type);
       const label = String(definition?.defaultProps.label ?? definition?.label ?? type);
-      const node = createNodeFromRegistry(registry, type,
+      const created = createNodeFromRegistry(registry, type,
         definition?.category === "field" ? { fieldName: uniqueFieldKey(state.schema, label) } : {});
+      const node = created.category === "field" ? created : assignReadableKeys(state.schema, created);
 
       const schema = addNode(
         state.schema,

@@ -525,7 +525,7 @@ export const FormProvider = ({
       entry.node.fieldName === addressed[3]) : snapshot().currentRuntime.fields.find((entry) => entry.node.category === "field" && entry.node.fieldName === name);
     if (!state) throw new Error(`Field "${name}" was not found.`);
     const type = state.node.type;
-    const empty: JsonValue = ["multiSelect", "checkboxGroup"].includes(type) ||
+    const empty: JsonValue = ["multiSelect", "checkboxGroup", "tags"].includes(type) ||
       (["file", "imageUpload"].includes(type) && state.node.props.multiple === true) ? [] :
       ["checkbox", "switch"].includes(type) ? false : type === "dateRange" ? { start: "", end: "" } :
       ["number", "rating", "range", "file", "imageUpload", "signature"].includes(type) ? null : "";

@@ -17,6 +17,7 @@ export const createInitialBuilderState = (
       : createSchema(),
 
     selectedNodeId: null,
+    activeStepId: initialSchema?.nodes.find((node) => node.type === "step")?.id ?? null,
 
     device: "desktop",
     deviceSelection: "auto",

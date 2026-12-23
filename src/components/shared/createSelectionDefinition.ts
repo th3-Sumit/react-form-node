@@ -20,6 +20,7 @@ export const createSelectionDefinition = ({ type, label, icon, defaultValue, ext
       { id: "option-1", label: "First option", value: "first" },
       { id: "option-2", label: "Second option", value: "second" },
     ] }),
+    ...(type === "radio" || type === "checkboxGroup" ? { orientation: "vertical" } : {}),
     ...extraProps,
   },
   properties: [
@@ -28,6 +29,9 @@ export const createSelectionDefinition = ({ type, label, icon, defaultValue, ext
     { key: "showLabel", label: "Show Label", type: "boolean", group: "Appearance" },
     { key: "readOnly", label: "Read Only", type: "boolean", group: "Behavior" },
     ...(type === "checkbox" || type === "switch" ? [] : [{ key: "options", label: "Options", type: "options" as const, group: "General" }]),
+    ...(type === "radio" || type === "checkboxGroup" ? [{ key: "orientation", label: "Option layout", type: "select" as const,
+      options: [{ label: "One row", value: "horizontal" }, { label: "One column", value: "vertical" }],
+      description: "Choose how the options are arranged. Rows wrap on narrow screens.", group: "Appearance", responsive: true }] : []),
     ...properties,
   ],
   styleSlots: [

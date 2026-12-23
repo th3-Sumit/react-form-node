@@ -24,6 +24,7 @@ export const NODE_TYPES = {
   URL: "url",
   SEARCH: "search",
   MULTI_SELECT: "multiSelect",
+  TAGS: "tags",
   CHECKBOX_GROUP: "checkboxGroup",
   DATETIME: "datetime",
   DATE_RANGE: "dateRange",

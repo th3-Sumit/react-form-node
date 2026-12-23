@@ -14,6 +14,7 @@ import { hiddenFieldDefinition } from "../../components/fields/HiddenField";
 import { otpFieldDefinition } from "../../components/fields/OTPField";
 import { selectFieldDefinition } from "../../components/fields/SelectField";
 import { multiSelectFieldDefinition } from "../../components/fields/MultiSelectField";
+import { tagsFieldDefinition } from "../../components/fields/TagsField";
 import { checkboxFieldDefinition } from "../../components/fields/CheckboxField";
 import { checkboxGroupFieldDefinition } from "../../components/fields/CheckboxGroupField";
 import { radioFieldDefinition } from "../../components/fields/RadioField";
@@ -87,6 +88,7 @@ export const createDefaultRegistry = () => {
     otpFieldDefinition,
     selectFieldDefinition,
     multiSelectFieldDefinition,
+    tagsFieldDefinition,
     checkboxFieldDefinition,
     checkboxGroupFieldDefinition,
     radioFieldDefinition,

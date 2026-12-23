@@ -10,23 +10,12 @@ import { useFormContext } from "./hooks/useFormContext";
 
 import { RenderNode } from "./RenderNode";
 import { StepNavigation } from "./steps/StepNavigation";
-import { getReviewEntries } from "./steps/review";
-import type { ReviewEntry } from "./steps/review";
-import type { ComponentRegistry } from "../core/registry";
+import { ReviewSummary } from "./steps/ReviewSummary";
 import { resolveFormStyles } from "../core/theme";
 import { useResponsiveDevice } from "../hooks/useResponsiveDevice";
 import type { CSSProperties } from "react";
 
 type RendererContentProps = Pick<FormRendererProps, "className" | "style" | "slots">;
-
-const reviewValue = (entry: ReviewEntry, registry: ComponentRegistry): string => {
-  const formatter = registry.get(entry.node.type)?.formatValue;
-  if (!formatter) return entry.value;
-  try {
-    const formatted = formatter({ node: entry.node, value: entry.rawValue });
-    return typeof formatted === "string" ? formatted : entry.value;
-  } catch { return entry.value; }
-};
 
 const RendererContent = forwardRef<FormRendererRef, RendererContentProps>(
   ({ className, style, slots }, ref) => {
@@ -133,20 +122,8 @@ const RendererContent = forwardRef<FormRendererRef, RendererContentProps>(
               .map((step) => <div key={step.id} data-rfn-step-host={step.id}
                 hidden={step.id !== form.getCurrentStep()!.id}>
                 <RenderNode node={step} />
-            {step.id === form.getCurrentStep()!.id && form.getCurrentStep()!.kind === "review" && <div style={{ marginBlock: 20 }}>
-              <h3>Review your answers</h3>
-              {form.schema.nodes.filter((node) => node.type === "step" && node.id !== form.getCurrentStep()!.id &&
-                form.getStepState().eligibleStepIds.includes(node.id))
-                .map((node) => <section key={node.id} style={{ borderTop: "1px solid #e2e8f0", paddingBlock: 12 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <strong>{String(node.props.title ?? node.name ?? "Step")}</strong>
-                    <button type="button" onClick={() => void form.goToStep(node.id)}>Edit</button>
-                  </div>
-                  {node.category === "layout" && getReviewEntries(node, form.values, form.runtime, form.device,
-                    form.conditionOperators).map((entry) =>
-                    <div key={entry.key}><span>{entry.label}: </span><span>{reviewValue(entry, form.registry)}</span></div>)}
-                </section>)}
-            </div>}
+            {step.id === form.getCurrentStep()!.id && form.getCurrentStep()!.kind === "review" &&
+              <ReviewSummary reviewStepId={step.id} />}
               </div>)}
             {slots?.stepNavigation ? <slots.stepNavigation state={form.getStepState()} /> : <StepNavigation part="buttons" />}
           </> : <p role="status">No available steps.</p>}

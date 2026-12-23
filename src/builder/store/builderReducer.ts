@@ -12,6 +12,7 @@ import {
 
 import {
   findNode,
+  findNodeLocation,
   updateNode,
 } from "../../core/engine";
 import {
@@ -35,6 +36,13 @@ const resolveSelection = (
   return findNode(schema, selectedNodeId)
     ? selectedNodeId
     : null;
+};
+
+const resolveActiveStep = (schema: FormSchema, selectedNodeId: NodeId | null, previousStepId: NodeId | null): NodeId | null => {
+  const steps = schema.nodes.filter((node) => node.type === "step");
+  const path = selectedNodeId ? findNodeLocation(schema, selectedNodeId)?.path : undefined;
+  return steps.find((step) => path?.includes(step.id))?.id ??
+    steps.find((step) => step.id === previousStepId)?.id ?? steps[0]?.id ?? null;
 };
 
 export const builderReducer = (
@@ -110,6 +118,7 @@ export const builderReducer = (
           schema,
           state.selectedNodeId
         ),
+        activeStepId: resolveActiveStep(schema, resolveSelection(schema, state.selectedNodeId), state.activeStepId),
 
         history: {
           past,
@@ -126,6 +135,7 @@ export const builderReducer = (
           state.schema,
           action.payload
         ),
+        activeStepId: resolveActiveStep(state.schema, action.payload, state.activeStepId),
       };
     }
 
@@ -170,6 +180,7 @@ export const builderReducer = (
           previousSchema,
           state.selectedNodeId
         ),
+        activeStepId: resolveActiveStep(previousSchema, resolveSelection(previousSchema, state.selectedNodeId), state.activeStepId),
 
         history: {
           past: past.slice(0, -1),
@@ -200,6 +211,7 @@ export const builderReducer = (
           nextSchema,
           state.selectedNodeId
         ),
+        activeStepId: resolveActiveStep(nextSchema, resolveSelection(nextSchema, state.selectedNodeId), state.activeStepId),
 
         history: {
           past: [

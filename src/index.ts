@@ -113,6 +113,7 @@ export { urlFieldDefinition } from "./components/fields/UrlField";
 export { searchFieldDefinition } from "./components/fields/SearchField";
 export { selectFieldDefinition } from "./components/fields/SelectField";
 export { multiSelectFieldDefinition } from "./components/fields/MultiSelectField";
+export { tagsFieldDefinition, TagsField } from "./components/fields/TagsField";
 export { checkboxFieldDefinition } from "./components/fields/CheckboxField";
 export { checkboxGroupFieldDefinition } from "./components/fields/CheckboxGroupField";
 export { radioFieldDefinition } from "./components/fields/RadioField";

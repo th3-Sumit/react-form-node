@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createSchema, createDefaultRegistry, createNodeFromRegistry, addNode, duplicateNode, moveNode, validateSchema } from "../src/index";
+import { createSchema, createDefaultRegistry, createNodeFromRegistry, addNode, duplicateNode, moveNode, removeNode, validateSchema } from "../src/index";
+import { createInitialBuilderState } from "../src/builder/store/initialState";
+import { builderReducer } from "../src/builder/store/builderReducer";
 import { convertFormMode, getStepFields, getSteps, resolveStepTarget } from "../src/core/steps";
 import { resolveFormState } from "../src/core/runtime";
 import { getEligibleSteps } from "../src/core/steps";
@@ -66,6 +68,21 @@ describe("multi-step forms", () => {
     expect(validateSchema(moved).valid).toBe(true);
   });
 
+  it("keeps the active step after deleting its selected field", () => {
+    const first = createNodeFromRegistry(registry, "step");
+    const second = createNodeFromRegistry(registry, "step");
+    const field = createNodeFromRegistry(registry, "text", { fieldName: "notes" });
+    const schema = addNode(addNode(addNode(createSchema({ settings: { mode: "multiStep" } }), first), second),
+      field, { parentId: second.id });
+    const selected = builderReducer(createInitialBuilderState(schema), { type: "SELECT_NODE", payload: field.id });
+    expect(selected.activeStepId).toBe(second.id);
+    const afterDelete = builderReducer(selected, { type: "SET_SCHEMA", payload: {
+      schema: removeNode(schema, field.id), historyLimit: 50,
+    } });
+    expect(afterDelete.selectedNodeId).toBeNull();
+    expect(afterDelete.activeStepId).toBe(second.id);
+  });
+
   it("formats review labels while omitting sensitive answers", () => {
     const password = createNodeFromRegistry(registry, "password", { fieldName: "secret" });
     const select = createNodeFromRegistry(registry, "select", { fieldName: "course",
@@ -75,5 +92,22 @@ describe("multi-step forms", () => {
     const values = { secret: "top-secret", course: "science" };
     const entries = getReviewEntries(step, values, resolveFormState(multi, values));
     expect(entries.map((entry) => entry.value)).toEqual(["Science"]);
+  });
+
+  it("shows a labeled Edit action for each earlier step on the review page", () => {
+    const details = createNodeFromRegistry(registry, "step", { props: { title: "Details" } });
+    const review = createNodeFromRegistry(registry, "step", { props: { title: "Review", kind: "review" } });
+    const name = createNodeFromRegistry(registry, "text", { fieldName: "name", props: { label: "Name" } });
+    const schema = addNode(addNode(addNode(createSchema({ settings: { mode: "multiStep" } }), details), review),
+      name, { parentId: details.id });
+    const html = renderToStaticMarkup(createElement(FormRenderer, {
+      schema, defaultStepId: review.id, defaultValues: { name: "Ada" },
+    }));
+    expect(html).toContain('aria-label="Edit Details"');
+    expect(html).toContain("rfn-review-edit");
+    expect(html).toContain("Ada");
+    expect(resolveStepTarget({ activeStepId: review.id, eligibleStepIds: [details.id, review.id],
+      visitedStepIds: [details.id, review.id], completedStepIds: [details.id], isNavigating: false },
+      details.id, "linear").status).toBe("success");
   });
 });

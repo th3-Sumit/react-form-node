@@ -72,7 +72,7 @@ export const ComponentPanel = () => {
   const handleAdd = (type: string) => {
     const selectedPath = state.selectedNodeId ? findNodeLocation(state.schema, state.selectedNodeId)?.path : undefined;
     const activeStep = state.schema.settings.mode === "multiStep" ? state.schema.nodes.find((node) =>
-      node.type === "step" && selectedPath?.includes(node.id)) ?? state.schema.nodes.find((node) => node.type === "step") : undefined;
+      node.type === "step" && selectedPath?.includes(node.id)) ?? state.schema.nodes.find((node) => node.id === state.activeStepId) ?? state.schema.nodes.find((node) => node.type === "step") : undefined;
     const targetLayout = type === "step" ? null : selectedLayout ?? activeStep;
     const parentId =
       targetLayout?.id ?? null;

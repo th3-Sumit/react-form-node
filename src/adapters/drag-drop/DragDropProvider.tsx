@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -51,6 +52,23 @@ export const DragDropProvider = ({
   onDragEnd,
   onDragCancel,
 }: DragDropProviderProps) => {
+  const scrollTarget = useRef<HTMLElement | null>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const canvas = scrollTarget.current;
+      const position = pointer.current;
+      if (!canvas || !position) return;
+      const rect = canvas.getBoundingClientRect();
+      if (position.x < rect.left || position.x > rect.right || position.y < rect.top || position.y > rect.bottom) return;
+      const edge = 56;
+      const vertical = position.y < rect.top + edge ? -12 : position.y > rect.bottom - edge ? 12 : 0;
+      const horizontal = position.x < rect.left + edge ? -12 : position.x > rect.right - edge ? 12 : 0;
+      if (vertical || horizontal) canvas.scrollBy(horizontal, vertical);
+    }, 16);
+    return () => window.clearInterval(timer);
+  }, []);
+  const clearScroll = () => { scrollTarget.current = null; pointer.current = null; };
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -63,16 +81,31 @@ export const DragDropProvider = ({
 
   return (
     <DndContext
+      autoScroll={false}
       sensors={sensors}
       collisionDetection={detectCollision}
       onDragStart={(event) => {
         const item = event.active.data.current as DragItem | undefined;
+        const activator = event.activatorEvent;
+        const origin = activator.target instanceof Element ? activator.target : null;
+        scrollTarget.current = origin?.closest(".rfn-root")?.querySelector<HTMLElement>('[data-pane="canvas"] main') ?? null;
+        if ("clientX" in activator && "clientY" in activator) {
+          pointer.current = { x: Number(activator.clientX), y: Number(activator.clientY) };
+        }
 
         if (item) {
           onDragStart?.(item);
         }
       }}
+      onDragMove={(event) => {
+        const activator = event.activatorEvent;
+        if ("clientX" in activator && "clientY" in activator) {
+          pointer.current = { x: Number(activator.clientX) + event.delta.x,
+            y: Number(activator.clientY) + event.delta.y };
+        }
+      }}
       onDragEnd={(event) => {
+        clearScroll();
         const item = event.active.data.current as DragItem | undefined;
 
         const target = event.over?.data.current as DropTarget | undefined;
@@ -87,6 +120,7 @@ export const DragDropProvider = ({
         }
       }}
       onDragCancel={() => {
+        clearScroll();
         onDragCancel?.();
       }}
     >

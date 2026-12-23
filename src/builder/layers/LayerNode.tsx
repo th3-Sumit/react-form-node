@@ -112,7 +112,22 @@ export const LayerNode = ({
           type="button"
           aria-pressed={isSelected}
           title={label}
-          onClick={() => selectNode(node.id)}
+          onClick={(event) => {
+            selectNode(node.id);
+            const root = event.currentTarget.closest(".rfn-root");
+            window.requestAnimationFrame(() => {
+              const canvas = root?.querySelector<HTMLElement>('[data-pane="canvas"] main');
+              const target = Array.from(canvas?.querySelectorAll<HTMLElement>("[data-node-id]") ?? [])
+                .find((element) => element.dataset.nodeId === node.id);
+              if (canvas && target) {
+                const canvasRect = canvas.getBoundingClientRect();
+                const targetRect = target.getBoundingClientRect();
+                canvas.scrollBy({ top: targetRect.top + targetRect.height / 2 - canvasRect.top - canvasRect.height / 2,
+                  left: targetRect.left + targetRect.width / 2 - canvasRect.left - canvasRect.width / 2,
+                  behavior: "smooth" });
+              }
+            });
+          }}
           className={[
             "rfn:flex",
             "rfn:items-center",

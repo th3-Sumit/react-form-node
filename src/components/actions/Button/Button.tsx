@@ -17,6 +17,7 @@ export const Button = ({
 }: NodeComponentProps) => {
   const Icon = curatedIcons[String(node.props.icon ?? "star")];
   const showIcon = node.props.showIcon === true && Icon;
+  const alignment = node.props.alignment === "center" || node.props.alignment === "right" ? node.props.alignment : "left";
   return (
     <button
       type="button"
@@ -28,7 +29,11 @@ export const Button = ({
         }
       }}
       style={{
-        display: "inline-flex",
+        display: "flex",
+        width: "max-content",
+        maxWidth: "100%",
+        marginInlineStart: alignment === "left" ? 0 : "auto",
+        marginInlineEnd: alignment === "center" ? "auto" : 0,
         alignItems: "center",
         justifyContent: "center",
         gap: 8,

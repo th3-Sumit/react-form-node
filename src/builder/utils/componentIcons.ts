@@ -38,6 +38,7 @@ import {
   PenLine,
   Info,
   MapPin,
+  Tags,
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
@@ -61,6 +62,7 @@ const componentIcons: Record<string, LucideIcon> = {
   url: Link,
   search: Search,
   multiSelect: ListChecks,
+  tags: Tags,
   checkboxGroup: ListChecks,
   datetime: CalendarClock,
   dateRange: CalendarRange,

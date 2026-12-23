@@ -16,7 +16,7 @@ export const conditionOperators: ConditionOperatorDefinition[] = Object.entries(
 export const getConditionOperatorsForType = (type: string, registry?: ConditionOperatorRegistry): ConditionOperatorDefinition[] => {
   const numeric = ["number", "range", "rating"].includes(type);
   const temporal = ["date", "time", "datetime"].includes(type);
-  const multi = ["multiSelect", "checkboxGroup"].includes(type);
+  const multi = ["multiSelect", "checkboxGroup", "tags"].includes(type);
   const boolean = ["checkbox", "switch"].includes(type);
   return (registry?.getAll() ?? conditionOperators).filter((operator) => {
     if (operator.supportedFieldTypes) return operator.supportedFieldTypes.includes(type);

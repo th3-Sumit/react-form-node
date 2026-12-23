@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import type { NodeComponentProps } from "../../core/registry";
 import { FieldFrame } from "./FieldFrame";
 import { fieldInputStyle } from "./fieldInputStyle";
+import { formatDateValue } from "./formatDateValue";
 
 export const ComplexField = ({ node, mode, styles, value, error, required, disabled, onChange, onEvent }: NodeComponentProps) => {
   const readOnly = mode === "builder" || node.props.readOnly === true;
@@ -16,7 +17,8 @@ export const ComplexField = ({ node, mode, styles, value, error, required, disab
       const range = value && typeof value === "object" && !Array.isArray(value) ? value : {};
       const start = typeof range.start === "string" ? range.start : "";
       const end = typeof range.end === "string" ? range.end : "";
-      return <div aria-describedby={describedBy} style={{ display: "flex", flexDirection: node.props.orientation === "vertical" ? "column" : "row", gap: 8 }}>
+      return <div aria-describedby={describedBy} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <div style={{ display: "flex", flexDirection: node.props.orientation === "vertical" ? "column" : "row", flexWrap: "wrap", gap: 8 }}>
         <label style={{ flex: 1 }}> {String(node.props.startLabel ?? "Start")}
           <input type="date" value={start} disabled={disabled} readOnly={readOnly}
             onFocus={() => { if (mode !== "builder") onEvent?.("focus"); }}
@@ -34,6 +36,10 @@ export const ComplexField = ({ node, mode, styles, value, error, required, disab
             max={typeof node.props.maxDate === "string" ? node.props.maxDate : undefined}
             onChange={(event) => emit({ start, end: event.target.value })}
             style={{ ...fieldInputStyle(styles, error), ...styles.slots?.endInput } as CSSProperties} /></label>
+        </div>
+        {node.props.displayFormat && (start || end) && <output style={{ fontSize: 12, color: "#64748b" }}>
+          Selected: {[start, end].filter(Boolean).map((part) => formatDateValue(part, node.props.displayFormat)).join(" – ")}
+        </output>}
       </div>;
     })() : (() => {
       const max = Math.max(1, Math.min(10, Number(node.props.maxRating ?? 5)));
