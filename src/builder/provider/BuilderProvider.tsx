@@ -57,6 +57,8 @@ import {
 } from "../../core/registry";
 
 import { BuilderContext } from "./BuilderContext";
+import type { PropertyFocus } from "./BuilderContext";
+import { getDeletedFieldReferences, type DeletedFieldReference } from "../../core/engine/fieldReferences";
 
 import { builderReducer } from "../store/builderReducer";
 
@@ -115,6 +117,8 @@ export const BuilderProvider = ({
   // Saving state
   const [isSaving, setIsSaving] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [blockedDeletion, setBlockedDeletion] = useState<{ nodeId: NodeId; references: DeletedFieldReference[] } | null>(null);
+  const [propertyFocus, setPropertyFocus] = useState<PropertyFocus | null>(null);
 
   const savingRef = useRef(false);
 
@@ -146,6 +150,7 @@ export const BuilderProvider = ({
   // Error handling
   const reportError = useCallback(
     (error: unknown) => {
+      setBlockedDeletion(null);
       setLastError(error instanceof Error ? error.message : String(error));
       if (onError) {
         onError(error);
@@ -161,6 +166,7 @@ export const BuilderProvider = ({
     (schema: FormSchema) => {
       if (config?.readOnly) { reportError(new Error("Builder is read only.")); return; }
       setLastError(null);
+      setBlockedDeletion(null);
       dispatch({
         type: "SET_SCHEMA",
         payload: {
@@ -258,11 +264,13 @@ export const BuilderProvider = ({
 
   // Remove component
   const removeComponent = (nodeId: NodeId) => {
+    let attemptedRemoval = false;
     try {
       if (state.schema.settings.mode === "multiStep" &&
         state.schema.nodes.some((node) => node.id === nodeId && node.type === "step") &&
         state.schema.nodes.filter((node) => node.type === "step").length <= 1)
         throw new Error("A multi-step form needs at least one step.");
+      attemptedRemoval = true;
       const schema = removeNode(
         state.schema,
         nodeId,
@@ -273,6 +281,10 @@ export const BuilderProvider = ({
       commitSchema(next);
     } catch (error) {
       reportError(error);
+      if (attemptedRemoval) {
+        const references = getDeletedFieldReferences(state.schema, nodeId);
+        if (references.length) setBlockedDeletion({ nodeId, references });
+      }
     }
   };
 
@@ -330,10 +342,19 @@ export const BuilderProvider = ({
 
   // Select component
   const selectNode = (nodeId: NodeId | null) => {
+    setPropertyFocus(null);
     dispatch({
       type: "SELECT_NODE",
       payload: nodeId,
     });
+  };
+
+  const navigateToReference = (reference: DeletedFieldReference) => {
+    dispatch({ type: "SELECT_NODE", payload: reference.nodeId });
+    setPropertyFocus((previous) => ({
+      nodeId: reference.nodeId, section: reference.section, event: reference.event,
+      serial: (previous?.serial ?? 0) + 1,
+    }));
   };
 
   // Change preview device
@@ -463,6 +484,9 @@ export const BuilderProvider = ({
 
         isSaving,
         lastError,
+        blockedDeletion,
+        propertyFocus,
+        navigateToReference,
 
         // Form operations
         updateForm,

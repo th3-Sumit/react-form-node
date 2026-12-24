@@ -45,7 +45,7 @@ const editorPanes = [
 ] as const;
 
 const BuilderContent = ({ theme, className, templates, includeBuiltinTemplates, presets }: BuilderContentProps) => {
-  const { state, setAutomaticDevice, config, slots } = useBuilder();
+  const { state, setAutomaticDevice, config, slots, propertyFocus } = useBuilder();
   const [activePane, setActivePane] = useState<EditorPane>("canvas");
   const paneId = useId();
   const showLeft = config?.panels?.showComponents !== false || config?.panels?.showLayers !== false;
@@ -135,7 +135,8 @@ const BuilderContent = ({ theme, className, templates, includeBuiltinTemplates, 
               </div>
               {showRight && <div id={`${paneId}-properties`} className="rfn-builder-pane" data-pane="properties" data-active={currentPane === "properties"}>
                 {PropertySlot ? <PropertySlot schema={state.schema} selectedNodeId={state.selectedNodeId} />
-                  : <PropertyPanel key={state.selectedNodeId ?? "empty"} />}
+                  : <PropertyPanel key={`${state.selectedNodeId ?? "empty"}:${propertyFocus?.serial ?? 0}`}
+                      initialFocus={propertyFocus?.nodeId === state.selectedNodeId ? propertyFocus : null} />}
               </div>}
             </div>
           </div>

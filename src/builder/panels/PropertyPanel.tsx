@@ -26,14 +26,34 @@ import { ActionProperties } from "../properties/ActionProperties";
 
 import { renderComponentIcon } from "../utils/componentIcons";
 import { displayNodeLabel } from "../utils/displayNodeLabel";
+import { findNode, flattenNodes } from "../../core/engine";
+import type { PropertyFocus } from "../provider/BuilderContext";
 
 type PropertyTab = "general" | "style" | "validation" | "conditions" | "actions" | "schema";
 
 const PropertyError = ({ message }: { message: string }) => {
+  const { state, blockedDeletion, navigateToReference } = useBuilder();
   const duplicate = message.includes("Duplicate field name") || message.includes("Duplicate collection field name");
+  const deletedNode = blockedDeletion ? findNode(state.schema, blockedDeletion.nodeId) : null;
+  const fields = new Map(blockedDeletion ? flattenNodes(state.schema).flatMap(({ node }) => node.category === "field"
+    ? [[node.fieldName, node] as const] : []) : []);
   return <div role="alert" className="rfn:mb-4 rfn:rounded-editor rfn:border rfn:border-solid rfn:border-red-200 rfn:bg-red-50 rfn:p-3 rfn:text-sm rfn:text-red-800">
-    <strong className="rfn:block rfn:mb-1">{duplicate ? "Field key already in use" : "Couldn't save this change"}</strong>
-    <span>{duplicate ? "Choose a different field key. Each field needs a unique key for its saved answers." : message}</span>
+    <strong className="rfn:block rfn:mb-1">{blockedDeletion ? `Can't delete ${deletedNode ? displayNodeLabel(deletedNode) : "this component"}` : duplicate ? "Field key already in use" : "Couldn't save this change"}</strong>
+    <span>{blockedDeletion ? "Remove these references before deleting it:" : duplicate ? "Choose a different field key. Each field needs a unique key for its saved answers." : message}</span>
+    {blockedDeletion && <ul className="rfn:mt-3 rfn:mb-0 rfn:pl-0 rfn:list-none rfn:space-y-2">
+      {blockedDeletion.references.map((reference, index) => {
+        const owner = reference.nodeId ? findNode(state.schema, reference.nodeId) : null;
+        const source = fields.get(reference.fieldName);
+        const section = reference.section === "dataSource" ? "Data source" : reference.section[0].toUpperCase() + reference.section.slice(1);
+        return <li key={`${reference.nodeId ?? "form"}:${reference.section}:${reference.detail}:${reference.fieldName}:${index}`}>
+          <button type="button" className="rfn:w-full rfn:rounded-editor rfn:border rfn:border-solid rfn:border-red-200 rfn:bg-white rfn:px-2 rfn:py-2 rfn:text-left rfn:text-sm rfn:text-red-900 rfn:cursor-pointer rfn:hover:bg-red-100"
+            onClick={() => navigateToReference(reference)}>
+            <span className="rfn:block rfn:font-semibold">{owner ? displayNodeLabel(owner) : "Form settings"} → {section}</span>
+            <span className="rfn:block rfn:text-xs">{reference.detail} · uses {source ? `“${displayNodeLabel(source)}”` : reference.fieldName}</span>
+          </button>
+        </li>;
+      })}
+    </ul>}
   </div>;
 };
 
@@ -70,8 +90,9 @@ const propertyTabs = [
   },
 ] as const;
 
-export const PropertyPanel = () => {
-  const [tab, setTab] = useState<PropertyTab>("general");
+export const PropertyPanel = ({ initialFocus }: { initialFocus?: PropertyFocus | null }) => {
+  const [tab, setTab] = useState<PropertyTab>(initialFocus?.section === "dataSource" || initialFocus?.section === "calculation"
+    ? "general" : initialFocus?.section ?? "general");
 
   const { selectedNode, state, registry, lastError, config } = useBuilder();
   const visibleTabs = propertyTabs.filter((item) => item.value === "conditions"
@@ -84,7 +105,7 @@ export const PropertyPanel = () => {
     return (
       <Panel title="Properties" position="right" className="rfn-property-panel">
         {lastError && <PropertyError message={lastError} />}
-        <FormProperties />
+        <FormProperties initialTab={initialFocus?.section === "actions" ? "actions" : "general"} initialEvent={initialFocus?.event} />
       </Panel>
     );
   }
@@ -172,7 +193,7 @@ export const PropertyPanel = () => {
         ? <ValidationProperties node={selectedNode} />
         : <p className="rfn:text-xs">Validation applies to fields.</p>)}
       {activeTab === "conditions" && <ConditionProperties node={selectedNode} />}
-      {activeTab === "actions" && <ActionProperties node={selectedNode} />}
+      {activeTab === "actions" && <ActionProperties node={selectedNode} initialEvent={initialFocus?.event} />}
 
       {/* Component schema */}
       {activeTab === "schema" && (

@@ -20,8 +20,8 @@ const tabs = [
   { value: "actions", label: "Actions", icon: Zap },
 ] as const;
 
-export const FormProperties = () => {
-  const [tab, setTab] = useState<Tab>("general");
+export const FormProperties = ({ initialTab = "general", initialEvent }: { initialTab?: Tab; initialEvent?: string }) => {
+  const [tab, setTab] = useState<Tab>(initialTab);
   const { state } = useBuilder();
   return (
     <div className="rfn:flex rfn:flex-col rfn:gap-4">
@@ -43,7 +43,7 @@ export const FormProperties = () => {
       {tab === "general" && <><FormGeneralProperties /><BreakpointSettings /></>}
       {tab === "appearance" && (state.responsiveScope === "device" ? <ResponsiveFormProperties /> : <FormAppearanceProperties />)}
       {tab === "behavior" && <FormBehaviorProperties />}
-      {tab === "actions" && <ActionProperties />}
+      {tab === "actions" && <ActionProperties initialEvent={initialEvent} />}
     </div>
   );
 };

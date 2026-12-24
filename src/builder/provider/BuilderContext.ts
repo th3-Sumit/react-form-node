@@ -34,6 +34,14 @@ import type { BuilderCustomAction, BuilderConfig, BuilderSlots } from "../builde
 import type { PropertyControlRegistry } from "../propertyControls";
 import type { ConditionOperatorRegistry } from "../../core/conditions";
 import type { CalculationFunctionRegistry } from "../../core/calculations";
+import type { DeletedFieldReference } from "../../core/engine/fieldReferences";
+
+export interface PropertyFocus {
+  nodeId: NodeId | null;
+  section: DeletedFieldReference["section"];
+  event?: string;
+  serial: number;
+}
 
 export interface BuilderContextValue {
   state: BuilderState;
@@ -63,6 +71,9 @@ export interface BuilderContextValue {
 
   isSaving: boolean;
   lastError: string | null;
+  blockedDeletion: { nodeId: NodeId; references: DeletedFieldReference[] } | null;
+  propertyFocus: PropertyFocus | null;
+  navigateToReference: (reference: DeletedFieldReference) => void;
 
   updateForm: (updates: FormSchemaUpdate) => void;
   setResponsiveScope: (scope: ResponsiveEditScope) => void;

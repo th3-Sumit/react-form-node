@@ -35,17 +35,6 @@ const mapAction = (action: NodeAction, oldName: string, newName: string): NodeAc
 };
 const mapEvents = <T extends NodeEvents | FormEvents>(events: T | undefined, oldName: string, newName: string): T | undefined =>
   events ? Object.fromEntries(Object.entries(events).map(([name, actions]) => [name, actions?.map((action) => mapAction(action, oldName, newName))])) as T : undefined;
-const actionReferences = (action: NodeAction, names: Set<string>): boolean => {
-  if (action.when && groupReferences(action.when, names)) return true;
-  if (action.validationScope?.type === "fields" && action.validationScope.fields.some((field) => names.has(field))) return true;
-  if (action.type === "custom") return false;
-  if (action.payload?.fieldName && typeof action.payload.fieldName === "string" && names.has(action.payload.fieldName)) return true;
-  return action.type === "setValues" && action.payload?.values && typeof action.payload.values === "object" &&
-    !Array.isArray(action.payload.values) ? Object.keys(action.payload.values).some((field) => names.has(field)) : false;
-};
-const eventsReference = (events: NodeEvents | FormEvents | undefined, names: Set<string>): boolean =>
-  Boolean(events && Object.values(events).some((actions) => actions?.some((action) => actionReferences(action, names))));
-
 export const renameFieldReferences = (schema: FormSchema, oldName: string, newName: string): FormSchema => {
   const map = (node: AnyFormNode): AnyFormNode => {
     const updated = {
@@ -69,38 +58,83 @@ export const renameFieldReferences = (schema: FormSchema, oldName: string, newNa
   return { ...schema, events: mapEvents(schema.events, oldName, newName), nodes: schema.nodes.map(map) };
 };
 
-const groupReferences = (group: ConditionGroup, names: Set<string>): boolean =>
-  group.conditions.some((condition) => "conditions" in condition
-    ? groupReferences(condition, names) : names.has(condition.field));
+export interface DeletedFieldReference {
+  nodeId: string | null;
+  section: "conditions" | "actions" | "validation" | "calculation" | "dataSource";
+  detail: string;
+  fieldName: string;
+  event?: string;
+}
 
-export const assertNoDeletedFieldReferences = (schema: FormSchema, removedId: string): void => {
-  const removed = (nodes: AnyFormNode[]): AnyFormNode | undefined => {
+const referencedFields = (group: ConditionGroup, names: Set<string>): string[] =>
+  group.conditions.flatMap((condition) => "conditions" in condition
+    ? referencedFields(condition, names) : names.has(condition.field) ? [condition.field] : []);
+
+export const getDeletedFieldReferences = (schema: FormSchema, removedId: string): DeletedFieldReference[] => {
+  const find = (nodes: AnyFormNode[]): AnyFormNode | undefined => {
     for (const node of nodes) {
       if (node.id === removedId) return node;
-      const child = removed(node.children ?? []);
+      const child = find(node.children ?? []);
       if (child) return child;
     }
   };
-  const target = removed(schema.nodes);
-  if (!target) return;
+  const target = find(schema.nodes);
+  if (!target) return [];
   const names = new Set<string>();
+  const removedIds = new Set<string>();
   const collect = (node: AnyFormNode) => {
+    removedIds.add(node.id);
     if (node.category === "field") names.add(node.fieldName);
     if (node.type === "repeater" && node.category === "layout") names.add(String(node.props.fieldName));
     node.children?.forEach(collect);
   };
   collect(target);
-  if (!names.size) return;
-  const check = (node: AnyFormNode): boolean => {
-    if (node.id === removedId) return false;
-    if (node.conditions?.some((rule) => groupReferences(rule.when, names))) return true;
-    if (eventsReference(node.events, names)) return true;
-    if (node.category === "field" && node.validation?.some((rule) => rule.type === "matchesField" && names.has(String(rule.value)))) return true;
-    if (node.category === "field" && node.calculation && getCalculationDependencies(node.calculation.expression).some((name) => names.has(name))) return true;
-    if (node.category === "field" && node.dataSource?.params && Object.values(node.dataSource.params)
-      .some((param) => param.type === "field" && names.has(param.field.fieldName))) return true;
-    return Boolean(node.children?.some(check));
+  if (!names.size) return [];
+  const references: DeletedFieldReference[] = [];
+  const add = (nodeId: string | null, section: DeletedFieldReference["section"], detail: string, fieldName: string) => {
+    references.push({ nodeId, section, detail, fieldName });
   };
-  if (eventsReference(schema.events, names) || schema.nodes.some(check)) throw new NodeEngineError("INVALID_UPDATE",
+  const checkEvents = (events: NodeEvents | FormEvents | undefined, nodeId: string | null) => {
+    if (!events) return;
+    for (const [event, actions] of Object.entries(events)) {
+      actions?.forEach((action, index) => {
+        const fields = new Set<string>();
+        if (action.when) referencedFields(action.when, names).forEach((field) => fields.add(field));
+        if (action.validationScope?.type === "fields") action.validationScope.fields.filter((field) => names.has(field)).forEach((field) => fields.add(field));
+        if (action.type !== "custom") {
+          const field = action.payload?.fieldName;
+          if (typeof field === "string" && names.has(field)) fields.add(field);
+          if (action.type === "setValues" && action.payload?.values && typeof action.payload.values === "object" && !Array.isArray(action.payload.values))
+            Object.keys(action.payload.values).filter((name) => names.has(name)).forEach((name) => fields.add(name));
+        }
+        fields.forEach((field) => references.push({ nodeId, section: "actions", detail: `${event} event · action ${index + 1} (${action.type})`, fieldName: field, event }));
+      });
+    }
+  };
+  checkEvents(schema.events, null);
+  const checkNode = (node: AnyFormNode) => {
+    if (removedIds.has(node.id)) return;
+    node.conditions?.forEach((rule, index) => {
+      new Set(referencedFields(rule.when, names)).forEach((field) => add(node.id, "conditions", `Rule ${index + 1}`, field));
+    });
+    checkEvents(node.events, node.id);
+    if (node.category === "field") {
+      node.validation?.forEach((rule, index) => {
+        if (rule.type === "matchesField" && names.has(String(rule.value))) add(node.id, "validation", `Rule ${index + 1} (matches field)`, String(rule.value));
+      });
+      if (node.calculation) getCalculationDependencies(node.calculation.expression)
+        .filter((name) => names.has(name)).forEach((name) => add(node.id, "calculation", "Calculated value", name));
+      if (node.dataSource?.params) Object.entries(node.dataSource.params).forEach(([parameter, value]) => {
+        if (value.type === "field" && names.has(value.field.fieldName)) add(node.id, "dataSource", `Parameter ${parameter}`, value.field.fieldName);
+      });
+    }
+    node.children?.forEach(checkNode);
+  };
+  schema.nodes.forEach(checkNode);
+  return references;
+};
+
+export const assertNoDeletedFieldReferences = (schema: FormSchema, removedId: string): void => {
+  if (getDeletedFieldReferences(schema, removedId).length) throw new NodeEngineError("INVALID_UPDATE",
     `Cannot delete this component while other rules reference its fields. Remove those rules first.`);
 };

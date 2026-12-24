@@ -11,12 +11,12 @@ const formEventNames: FormEvent[] = ["mount", "submit", "submitSuccess", "submit
 const control = "rfn:w-full rfn:min-w-0 rfn:rounded-md rfn:border rfn:border-solid rfn:border-editor-border rfn:bg-editor-surface rfn:p-2 rfn:text-sm";
 const smallButton = "rfn:rounded-md rfn:border rfn:border-solid rfn:border-editor-border rfn:bg-editor-surface rfn:px-2 rfn:py-1 rfn:text-xs";
 
-interface Props { node?: AnyFormNode }
+interface Props { node?: AnyFormNode; initialEvent?: string }
 
-export const ActionProperties = ({ node }: Props) => {
+export const ActionProperties = ({ node, initialEvent }: Props) => {
   const { state, registry, actionRegistry, actionCatalog, updateComponent, updateForm } = useBuilder();
   const allowed = node ? registry.get(node.type)?.supportedEvents?.filter((event) => nodeEventNames.includes(event)) ?? [] : formEventNames;
-  const [selected, setSelected] = useState<string>(allowed[0] ?? "click");
+  const [selected, setSelected] = useState<string>(initialEvent ?? allowed[0] ?? "click");
   const event = allowed.includes(selected as NodeEvent & FormEvent) ? selected : allowed[0] ?? "";
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
