@@ -1,3 +1,5 @@
+import type { FormValues } from "./common.types";
+
 export type NavigationMode = "linear" | "visited" | "free";
 export type ProgressVariant = "stepper" | "bar" | "dots" | "fraction";
 
@@ -19,14 +21,31 @@ export interface MultiStepSettings {
     submitLabel?: string;
     buttonPosition?: "left" | "center" | "right";
   };
+  theme?: {
+    primaryColor?: string;
+    primaryText?: string;
+    progressColor?: string;
+    progressTrackColor?: string;
+    buttonBackgroundColor?: string;
+    buttonTextColor?: string;
+    mode?: "light" | "dark" | null;
+  };
 }
 
 export interface StepInfo {
   id: string;
+  key: string;
   title: string;
   description: string;
   kind: "standard" | "review";
   index: number;
+}
+
+export interface StepChangeDetails {
+  step: StepInfo;
+  previousStep: StepInfo | null;
+  stepValues: FormValues;
+  previousStepValues: FormValues;
 }
 
 export interface StepRuntimeState {

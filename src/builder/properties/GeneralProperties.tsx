@@ -23,6 +23,7 @@ import { DataSourceProperties } from "./DataSourceProperties";
 import { readFieldOptions, optionKey } from "../../components/shared/fieldOptions";
 import { isLabelDerivedKey, uniqueFieldKey } from "../utils/fieldKeys";
 import { flattenNodes } from "../../core/engine";
+import { getStepInfo, stepKeyFromTitle } from "../../core/steps";
 
 interface GeneralPropertiesProps {
   node: AnyFormNode;
@@ -40,6 +41,8 @@ export const GeneralProperties = ({
 
   const definition = registry.get(node.type);
   const [keyError, setKeyError] = useState("");
+  const [stepKeyError, setStepKeyError] = useState("");
+  const stepInfo = node.type === "step" ? getStepInfo(state.schema).find((step) => step.id === node.id) : undefined;
 
   const properties =
     (definition?.properties ?? []).filter((property) => node.category !== "field" || property.key !== "label");
@@ -69,6 +72,29 @@ export const GeneralProperties = ({
       {/* Common node properties */}
 
       <section className="rfn:flex rfn:flex-col rfn:gap-3">
+        {stepInfo && <label className="rfn:flex rfn:flex-col rfn:gap-1.5">
+          <span className="rfn:text-xs">Step key</span>
+          <Input key={stepInfo.key} disabled={isLocked} defaultValue={stepInfo.key} aria-invalid={Boolean(stepKeyError)}
+            onBlur={(event) => {
+              const raw = event.currentTarget.value.trim();
+              if (!raw) {
+                setStepKeyError("");
+                updateComponent(node.id, { props: { stepKey: null } });
+                return;
+              }
+              const key = stepKeyFromTitle(raw);
+              if (getStepInfo(state.schema).some((step) => step.id !== node.id && step.key === key)) {
+                setStepKeyError(`“${key}” is already used by another step.`);
+                event.currentTarget.value = stepInfo.key;
+                return;
+              }
+              setStepKeyError("");
+              if (key !== stepInfo.key) updateComponent(node.id, { props: { stepKey: key } });
+              event.currentTarget.value = key;
+            }} />
+          <span className="rfn:text-xs rfn:text-editor-muted">Defaults to the title. Clear this to follow title changes.</span>
+          {stepKeyError && <span role="alert" className="rfn:text-xs rfn:text-red-600">{stepKeyError}</span>}
+        </label>}
         {node.category === "field" && <label className="rfn:flex rfn:flex-col rfn:gap-1.5">
           <span className="rfn:text-xs">Field label</span>
           <Input disabled={isLocked} value={String(node.props.label ?? "")}

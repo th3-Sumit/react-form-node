@@ -16,7 +16,7 @@ Pass `dataSources` for registered option loaders, `onUpload` for file storage, `
 
 ## Imperative ref
 
-The ref offers `getValues()`, `getValue(name)`, `setValue(name, value)`, `setValues(values)`, `setError(name, message)`, `clearErrors()`, `getErrors()`, `reset()`, `validate()`, `validateField(name)`, `isValid()`, `submit()`, `executeActions(actions, event?)`, `getActionState()`, `setFieldOptions(name, options)`, `clearFieldOptions(name)`, `reloadDataSource(fieldName)`, `getSteps()`, `getCurrentStep()`, `getStepState()`, `nextStep()`, `previousStep()`, and `goToStep(stepId)`.
+The ref offers `getValues()`, `getValue(name)`, `getStepValues(stepIdOrKey)`, `setValue(name, value)`, `setValues(values)`, `setError(name, message)`, `clearErrors()`, `getErrors()`, `reset()`, `validate()`, `validateField(name)`, `isValid()`, `submit()`, `executeActions(actions, event?)`, `getActionState()`, `setFieldOptions(name, options)`, `clearFieldOptions(name)`, `reloadDataSource(fieldName)`, `getSteps()`, `getCurrentStep()`, `getStepState()`, `nextStep()`, `previousStep()`, and `goToStep(stepId)`.
 
 Step methods return promises with `StepNavigationResult`. Action execution returns an `ActionSequenceResult`. The ref instance is available after the renderer mounts.
 

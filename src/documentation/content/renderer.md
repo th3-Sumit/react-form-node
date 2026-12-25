@@ -62,7 +62,7 @@ export function PublishedForm({ schema }: { schema: FormSchema }) {
 | `onUpload` | `FileUploadHandler` | Uploads selected files through your service and returns JSON-safe file references. Use it for résumés and images. |
 | `activeStepId` | `string` | Controls the current step from parent state. Update it through `onStepChange` so navigation can move. |
 | `defaultStepId` | `string` | Sets the starting step for internally managed navigation. Use it to begin at a particular step. |
-| `onStepChange` | `(stepId: string, previousStepId: string \| null) => void` | Reports successful step changes and eligible-step fallbacks. Use it to save wizard progress. |
+| `onStepChange` | `(stepId, previousStepId, details: StepChangeDetails) => void` | Reports successful step changes with readable step keys and values scoped to the current and previous steps. Keep `stepId` for navigation or draft restoration. |
 | `onEvent` | `(context: FormEventContext) => void` | Observes component events with `{ node, event, values }`. Use it for app-level interaction tracking. |
 | `renderUnknownComponent` | `(node: AnyFormNode) => ReactNode` | Draws a fallback for missing component types. It takes precedence over `slots.unknownComponent`; an unregistered field can still block valid submission. |
 
@@ -151,7 +151,7 @@ The example assumes your application implements `/api/statuses`, `/api/students/
 
 ## Steps, callbacks, and UI slots
 
-For a multi-step schema, omit `activeStepId` to let the renderer navigate internally. Use `defaultStepId` to choose its initial step. When you control `activeStepId`, update your parent state in `onStepChange`; moving forward can be blocked by validation. `slots.stepProgress` and `slots.stepNavigation` can replace the default wizard UI.
+For a multi-step schema, omit `activeStepId` to let the renderer navigate internally. Use `defaultStepId` to choose its initial step. When you control `activeStepId`, update your parent state in `onStepChange`; moving forward can be blocked by validation. The callback's third argument contains `step.key`, `previousStep?.key`, `stepValues`, and `previousStepValues`. `getStepValues(stepIdOrKey)` on the ref returns one step's values, while `getValues()` returns the whole form. Step keys are derived from titles and editable in the builder; IDs remain stable for navigation. Customize progress and button colors in **Form settings → Style → Step progress and buttons**. `slots.stepProgress` and `slots.stepNavigation` can replace the default wizard UI.
 
 `onActionStart`, `onActionComplete`, and `onActionError` observe configured action execution. `onEvent` observes a component event, such as a field change or button click, with the current values. `onInvalidSubmit` reports validation or blocking errors; `onSubmitError` reports failures in the submit handler or uploads. These callbacks have different purposes and can be used together.
 
@@ -159,7 +159,7 @@ Supply either `extensions` or separate `registry`, `validationRegistry`, and `ac
 
 ## Ref methods
 
-A `FormRendererRef` provides `getValues`, `getValue`, `setValue`, `setValues`, `getErrors`, `setError`, `clearErrors`, `validate`, `validateField`, `isValid`, `reset`, and async `submit`. It also exposes `executeActions`, `getActionState`, `setFieldOptions`, `clearFieldOptions`, `reloadDataSource`, `getSteps`, `getCurrentStep`, `getStepState`, `nextStep`, `previousStep`, and `goToStep`.
+A `FormRendererRef` provides `getValues`, `getValue`, `getStepValues`, `setValue`, `setValues`, `getErrors`, `setError`, `clearErrors`, `validate`, `validateField`, `isValid`, `reset`, and async `submit`. It also exposes `executeActions`, `getActionState`, `setFieldOptions`, `clearFieldOptions`, `reloadDataSource`, `getSteps`, `getCurrentStep`, `getStepState`, `nextStep`, `previousStep`, and `goToStep`.
 
 ```tsx
 import { useRef } from "react";

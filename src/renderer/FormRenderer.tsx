@@ -36,6 +36,7 @@ const RendererContent = forwardRef<FormRendererRef, RendererContentProps>(
         getValues: form.getValues,
 
         getValue: form.getValue,
+        getStepValues: form.getStepValues,
 
         setValue: form.setValue,
 
@@ -67,6 +68,7 @@ const RendererContent = forwardRef<FormRendererRef, RendererContentProps>(
       [
         form.getValues,
         form.getValue,
+        form.getStepValues,
         form.setValue,
         form.setValues,
         form.setError,

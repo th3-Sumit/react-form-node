@@ -51,17 +51,17 @@
     "LICENSE"
   ],
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build && tsc -p tsconfig.lib.json",
-    "build:types": "tsc -p tsconfig.lib.json",
+    "dev": "node init && vite",
+    "build": "node init && tsc -b && vite build && tsc -p tsconfig.lib.json",
+    "build:types": "node init && tsc -p tsconfig.lib.json",
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "preview": "vite preview",
     "prepack": "npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "dev:website": "vite --config vite.website.config.ts",
-    "build:website": "vite build --config vite.website.config.ts",
+    "dev:website": "node init && vite --config vite.website.config.ts",
+    "build:website": "node init && vite build --config vite.website.config.ts",
     "preview:website": "vite preview --config vite.website.config.ts"
   },
   "peerDependencies": {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createSchema, createDefaultRegistry, createNodeFromRegistry, addNode, duplicateNode, moveNode, removeNode, validateSchema } from "../src/index";
 import { createInitialBuilderState } from "../src/builder/store/initialState";
 import { builderReducer } from "../src/builder/store/builderReducer";
-import { convertFormMode, getStepFields, getSteps, resolveStepTarget } from "../src/core/steps";
+import { convertFormMode, getStepChangeDetails, getStepFields, getStepInfo, getSteps, getStepValues, resolveStepTarget } from "../src/core/steps";
 import { resolveFormState } from "../src/core/runtime";
 import { getEligibleSteps } from "../src/core/steps";
 import { createElement } from "react";
@@ -55,6 +55,45 @@ describe("multi-step forms", () => {
     expect(resolveStepTarget(state, "c", "free").status).toBe("success");
     expect(resolveStepTarget(state, "missing", "free").status).toBe("not_found");
     expect(resolveStepTarget(state, "a", "free").status).toBe("boundary");
+  });
+
+  it("provides readable unique step keys and values for each step", () => {
+    const first = createNodeFromRegistry(registry, "step", { props: { title: "Applicant Details" } });
+    const second = createNodeFromRegistry(registry, "step", { props: { title: "Applicant Details" } });
+    const name = createNodeFromRegistry(registry, "text", { fieldName: "first_name" });
+    const city = createNodeFromRegistry(registry, "text", { fieldName: "city" });
+    const base = createSchema({ settings: { mode: "multiStep" } });
+    const schema = addNode(addNode(addNode(addNode(base, first), second), name, { parentId: first.id }),
+      city, { parentId: second.id });
+    const values = { first_name: "Ada", city: "London", unrelated: "ignored" };
+
+    expect(getStepInfo(schema).map((step) => step.key)).toEqual(["applicant_details", "applicant_details1"]);
+    expect(getStepValues(schema, values, first.id)).toEqual({ first_name: "Ada" });
+    expect(getStepValues(schema, values, "applicant_details1")).toEqual({ city: "London" });
+    expect(getStepChangeDetails(schema, values, second.id, first.id)).toMatchObject({
+      step: { key: "applicant_details1" }, previousStep: { key: "applicant_details" },
+      stepValues: { city: "London" }, previousStepValues: { first_name: "Ada" },
+    });
+  });
+
+  it("applies configured progress and navigation button colors", () => {
+    const first = createNodeFromRegistry(registry, "step", { props: { title: "First" } });
+    const second = createNodeFromRegistry(registry, "step", { props: { title: "Second" } });
+    const schema = addNode(addNode(createSchema({ settings: { mode: "multiStep" } }), first), second);
+    schema.settings.multiStep = { progressVariant: "bar", theme: {
+      progressColor: "#123456", progressTrackColor: "#abcdef",
+      primaryColor: "#246810", primaryText: "#ffffff",
+      buttonBackgroundColor: "#fedcba", buttonTextColor: "#111111",
+    } };
+    const html = renderToStaticMarkup(createElement(FormRenderer, { schema }));
+    expect(html).toContain("background:#123456");
+    expect(html).toContain("background:#abcdef");
+    expect(html).toContain("background:#246810");
+    schema.settings.multiStep.progressVariant = "stepper";
+    const secondStepHtml = renderToStaticMarkup(createElement(FormRenderer, { schema, defaultStepId: second.id }));
+    expect(secondStepHtml).toContain("background:#fedcba");
+    expect(secondStepHtml).toContain("color:#111111");
+    expect(secondStepHtml).toContain("background:#123456");
   });
 
   it("duplicates and reorders steps without losing their fields", () => {

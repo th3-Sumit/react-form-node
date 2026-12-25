@@ -1,4 +1,4 @@
-import type { AnyFormNode, FormSchema, LayoutNode, StepInfo, StepNavigationResult, StepRuntimeState } from "../../types";
+import type { AnyFormNode, FormSchema, FormValues, LayoutNode, StepChangeDetails, StepInfo, StepNavigationResult, StepRuntimeState } from "../../types";
 import type { ResolvedFormState } from "../runtime";
 import { generateId } from "../../generateId";
 
@@ -11,11 +11,24 @@ export const createStep = (title = "New step", children: AnyFormNode[] = []): La
 
 export const getSteps = (schema: FormSchema): LayoutNode[] => schema.nodes.filter(isStep);
 
-export const getStepInfo = (schema: FormSchema): StepInfo[] => getSteps(schema).map((step, index) => ({
-  id: step.id, index, title: String(step.props.title ?? step.name ?? `Step ${index + 1}`),
-  description: String(step.props.description ?? ""),
-  kind: step.props.kind === "review" ? "review" : "standard",
-}));
+export const stepKeyFromTitle = (title: string): string => {
+  const slug = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  return slug && /^[a-z]/.test(slug) ? slug : `step${slug ? `_${slug}` : ""}`;
+};
+
+export const getStepInfo = (schema: FormSchema): StepInfo[] => {
+  const used = new Set<string>();
+  return getSteps(schema).map((step, index) => {
+    const title = String(step.props.title ?? step.name ?? `Step ${index + 1}`);
+    const base = stepKeyFromTitle(String(step.props.stepKey ?? title));
+    let key = base;
+    for (let suffix = 1; used.has(key); suffix++) key = `${base}${suffix}`;
+    used.add(key);
+    return { id: step.id, key, index, title, description: String(step.props.description ?? ""),
+      kind: step.props.kind === "review" ? "review" : "standard" };
+  });
+};
 
 export const getStepFields = (step: LayoutNode): string[] => {
   const names: string[] = [];
@@ -31,6 +44,24 @@ export const getStepFields = (step: LayoutNode): string[] => {
   };
   walk(step.children);
   return names;
+};
+
+export const getStepValues = (schema: FormSchema, values: FormValues, stepIdOrKey: string): FormValues => {
+  const stepId = getStepInfo(schema).find((step) => step.id === stepIdOrKey || step.key === stepIdOrKey)?.id;
+  const step = getSteps(schema).find((item) => item.id === stepId);
+  if (!step) return {};
+  return Object.fromEntries(getStepFields(step).filter((name) => Object.hasOwn(values, name))
+    .map((name) => [name, values[name]]));
+};
+
+export const getStepChangeDetails = (schema: FormSchema, values: FormValues, stepId: string,
+  previousStepId: string | null): StepChangeDetails | null => {
+  const steps = getStepInfo(schema);
+  const step = steps.find((item) => item.id === stepId);
+  if (!step) return null;
+  return { step, previousStep: steps.find((item) => item.id === previousStepId) ?? null,
+    stepValues: getStepValues(schema, values, stepId),
+    previousStepValues: previousStepId ? getStepValues(schema, values, previousStepId) : {} };
 };
 
 export const getEligibleSteps = (schema: FormSchema, runtime: ResolvedFormState): LayoutNode[] =>

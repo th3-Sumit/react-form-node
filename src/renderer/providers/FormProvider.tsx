@@ -24,7 +24,7 @@ import { getConditionDependencies } from "../../core/conditions";
 import { useActionRuntime } from "../hooks/useActionRuntime";
 import { useFormSteps } from "../hooks/useFormSteps";
 import { useDataSources } from "../hooks/useDataSources";
-import { getSteps, getStepFields } from "../../core/steps";
+import { getSteps, getStepFields, getStepChangeDetails, getStepValues as pickStepValues } from "../../core/steps";
 import { flattenNodes } from "../../core/engine";
 import { evaluateCalculations } from "../../core/calculations";
 import type { ActionValidationScope } from "../../types";
@@ -225,9 +225,12 @@ export const FormProvider = ({
     onValidationChange?.(result);
     return result.valid;
   }, [schema, calculate, getValidationErrors, setValidationErrors, setTouched, onValidationChange]);
+  const getStepValues = useCallback((stepIdOrKey: string) => pickStepValues(schema, getValues(), stepIdOrKey),
+    [schema, getValues]);
   const steps = useFormSteps({ schema, runtime, activeStepId, defaultStepId, validateCurrent,
     onStepChange: (next, previous) => {
-      onStepChange?.(next, previous);
+      const details = getStepChangeDetails(schema, getValues(), next, previous);
+      if (details) onStepChange?.(next, previous, details);
       const all = getSteps(schema).map((step) => step.id);
       const direction = previous === null ? "initial" : all.indexOf(next) > all.indexOf(previous) ? "forward" : "backward";
       const metadata = { previousStepId: previous, currentStepId: next, direction };
@@ -585,6 +588,7 @@ export const FormProvider = ({
   const contextValue: FormContextValue = {
     ...form,
     getValue,
+    getStepValues,
     setValue,
     setValues,
     reset: resetForm,

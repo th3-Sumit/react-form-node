@@ -14,6 +14,7 @@ import type {
   DeviceType,
   FormSettings,
   StepInfo,
+  StepChangeDetails,
   StepNavigationResult,
   StepRuntimeState,
   DataSourceHandlers,
@@ -63,7 +64,7 @@ export interface FormRendererProps {
   dataSources?: DataSourceHandlers;
   activeStepId?: string;
   defaultStepId?: string;
-  onStepChange?: (stepId: string, previousStepId: string | null) => void;
+  onStepChange?: (stepId: string, previousStepId: string | null, details: StepChangeDetails) => void;
   onActionStart?: (state: ActionExecutionState) => void;
   onActionComplete?: (result: ActionSequenceResult) => void;
   onActionError?: (result: ActionResult, state: ActionExecutionState) => void;
@@ -111,6 +112,7 @@ export interface FormRendererRef {
   getValue: (
     fieldName: string
   ) => JsonValue | undefined;
+  getStepValues: (stepIdOrKey: string) => FormValues;
 
   setValue: (
     fieldName: string,

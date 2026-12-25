@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormTheme, StyleValue } from "../../../types";
+import type { FormTheme, MultiStepSettings, StyleValue } from "../../../types";
 import { resolveFormTheme, resolveFormStyles } from "../../../core/theme";
 import { useBuilder } from "../../hooks/useBuilder";
 import { StyleValueInput } from "../controls/StyleValueInput";
@@ -12,6 +12,15 @@ const colors = [
   ["textColor", "Text color"],
   ["borderColor", "Border color"],
   ["errorColor", "Error color"],
+] as const;
+
+const stepColors = [
+  ["progressColor", "Progress color"],
+  ["progressTrackColor", "Progress track color"],
+  ["primaryColor", "Next and Submit button background"],
+  ["primaryText", "Active step, Next and Submit button text"],
+  ["buttonBackgroundColor", "Other step and Previous button background"],
+  ["buttonTextColor", "Other step and Previous button text"],
 ] as const;
 
 const layout = [
@@ -30,6 +39,9 @@ export const FormAppearanceProperties = () => {
   const styles = resolveFormStyles(settings);
 
   const updateTheme = (value: Partial<FormTheme>) => updateForm({ settings: { theme: value } });
+  const updateStepTheme = (key: keyof NonNullable<MultiStepSettings["theme"]>, value: string | undefined) =>
+    updateForm({ settings: { multiStep: { ...settings.multiStep,
+      theme: { ...settings.multiStep?.theme, [key]: value } } } });
   const updateStyle = (property: string, value: StyleValue | undefined) =>
     updateForm({ settings: { styles: { [property]: value } } });
 
@@ -44,6 +56,15 @@ export const FormAppearanceProperties = () => {
           </label>
         ))}
       </section>
+      {settings.mode === "multiStep" && <section className="rfn:flex rfn:flex-col rfn:gap-3">
+        <h4 className="rfn:m-0 rfn:text-xs">Step progress and buttons</h4>
+        <p className="rfn:m-0 rfn:text-xs rfn:text-editor-muted">These colors apply to the form preview and published renderer.</p>
+        {stepColors.map(([key, label]) => <label key={key} className="rfn:flex rfn:flex-col rfn:gap-1 rfn:text-xs">
+          {label}
+          <StyleColorInput value={settings.multiStep?.theme?.[key]}
+            onChange={(value) => updateStepTheme(key, value === undefined ? undefined : String(value))} />
+        </label>)}
+      </section>}
       <section className="rfn:flex rfn:flex-col rfn:gap-3">
         <h4 className="rfn:m-0 rfn:text-xs">Layout</h4>
         {layout.map(([key, label]) => (
